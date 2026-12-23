@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { RiAdminFill } from "react-icons/ri";
 import {
   LayoutDashboard, Book, Library, Users, LogOut,
-  X, BookOpenCheck, ShieldCheck, Layers, ChevronRight
+  X, BookOpenCheck, ShieldCheck, Layers, ChevronRight, Tags
 } from "lucide-react";
 import { toggleAddNewAdminPopup, toggleSettingPopup } from "../store/slices/popUpSlice";
 import AddNewAdmin from "../popups/AddNewAdmin";
@@ -254,6 +254,7 @@ const SideBar = ({
             <>
               <SectionLabel label="Control" />
               <NavItem name="catalog" icon={Library} label="Inventory" />
+              <NavItem name="categories" icon={Tags} label="Categories" />
               <NavItem name="users" icon={Users} label="User Base" />
 
               <div style={{ marginTop: 8 }}>

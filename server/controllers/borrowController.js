@@ -2,12 +2,12 @@ import { Op } from "sequelize";
 import catchAsyncErrors from "../middlewares/catchAsyncErrors.js";
 import ErrorHandler from "../middlewares/errorMiddleware.js";
 import { sequelize } from "../database/db.js";
-import { Book, Borrow, User, Notification } from "../models/index.js";
+import { Book, Borrow, User, Notification, categoryInclude } from "../models/index.js";
 import { calculateFine } from "../utils/fineCalculator.js";
 import { parseId } from "../utils/parseId.js";
 
-const BOOK_FIELDS_FULL = ["id", "title", "author", "description", "price", "quantity", "category", "coverImageUrl", "coverImagePublicId", "available", "createdAt", "updatedAt"];
-const BOOK_FIELDS_SHORT = ["id", "title", "author", "coverImageUrl", "coverImagePublicId", "createdAt", "updatedAt"];
+const BOOK_FIELDS_FULL = ["id", "title", "author", "description", "price", "quantity", "categoryId", "coverImageUrl", "coverImagePublicId", "available", "createdAt", "updatedAt"];
+const BOOK_FIELDS_SHORT = ["id", "title", "author", "categoryId", "coverImageUrl", "coverImagePublicId", "createdAt", "updatedAt"];
 const USER_FIELDS = ["id", "name", "email", "role", "accountVerified", "avatarUrl", "avatarPublicId", "createdAt", "updatedAt"];
 
 /*
@@ -123,7 +123,7 @@ MY ACTIVE BORROWS
 export const getBorrowedBooks = catchAsyncErrors(async (req, res, next) => {
   const borrows = await Borrow.findAll({
     where: { userId: req.user.id, returned: false },
-    include: [{ model: Book, as: "book", attributes: BOOK_FIELDS_FULL }],
+    include: [{ model: Book, as: "book", attributes: BOOK_FIELDS_FULL, include: [categoryInclude] }],
     order: [["createdAt", "DESC"]],
   });
 
@@ -142,7 +142,7 @@ BORROW HISTORY
 export const getBorrowHistory = catchAsyncErrors(async (req, res, next) => {
   const history = await Borrow.findAll({
     where: { userId: req.user.id },
-    include: [{ model: Book, as: "book", attributes: BOOK_FIELDS_FULL }],
+    include: [{ model: Book, as: "book", attributes: BOOK_FIELDS_FULL, include: [categoryInclude] }],
     order: [["createdAt", "DESC"]],
   });
 
@@ -163,7 +163,7 @@ export const getOverdueBooks = catchAsyncErrors(async (req, res, next) => {
     where: { returned: false, dueDate: { [Op.lt]: new Date() } },
     include: [
       { model: User, as: "user", attributes: USER_FIELDS },
-      { model: Book, as: "book", attributes: BOOK_FIELDS_SHORT },
+      { model: Book, as: "book", attributes: BOOK_FIELDS_SHORT, include: [categoryInclude] },
     ],
     order: [["dueDate", "ASC"]],
   });
@@ -202,7 +202,7 @@ export const getAllBorrows = catchAsyncErrors(async (req, res, next) => {
   const borrows = await Borrow.findAll({
     include: [
       { model: User, as: "user", attributes: USER_FIELDS },
-      { model: Book, as: "book", attributes: BOOK_FIELDS_SHORT },
+      { model: Book, as: "book", attributes: BOOK_FIELDS_SHORT, include: [categoryInclude] },
     ],
     order: [["createdAt", "DESC"]],
   });

@@ -2,7 +2,6 @@ import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 import { toggleAddBookPopup } from "./popUpSlice";
-import toast from "react-hot-toast";
 
 const bookSlice = createSlice({
   name: "books",
@@ -83,8 +82,8 @@ export const addNewBook = (formData) => async (dispatch) => {
         headers: { "Content-Type": "multipart/form-data" }, // Change to multipart if you are uploading covers
       }
     );
+    // BookManagement shows the toast for state.message, so none here (it showed twice)
     dispatch(addBookSuccess(response.data.message));
-    toast.success(response.data.message);
     dispatch(toggleAddBookPopup()); // Close the popup after successful addition
     dispatch(fetchBooks()); // Refresh the book list to show the new book
   } catch (error) {

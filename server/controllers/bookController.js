@@ -1,15 +1,28 @@
 import ErrorHandler from '../middlewares/errorMiddleware.js';
-import { Book, Notification } from '../models/index.js';
+import { Book, Notification, Category, categoryInclude } from '../models/index.js';
 import { v2 as cloudinary } from 'cloudinary';
 import catchAsyncErrors from '../middlewares/catchAsyncErrors.js';
 import { parseId } from '../utils/parseId.js';
 
+// Accept a category id (Add Book form) or a category name (API / older clients)
+const resolveCategory = async ({ categoryId, category }) => {
+  const id = parseId(categoryId ?? category);
+  if (id) return Category.findByPk(id);
+  if (category) return Category.findOne({ where: { name: String(category).trim() } });
+  return null;
+};
+
 // ADD BOOK
 export const addBook = catchAsyncErrors(async (req, res, next) => {
-  const { title, author, description, price, quantity, category } = req.body || {};
+  const { title, author, description, price, quantity, category, categoryId } = req.body || {};
 
-  if (!title || !author || !description || !price || !quantity || !category) {
+  if (!title || !author || !description || !price || !quantity || !(category || categoryId)) {
     return next(new ErrorHandler("Please provide all required fields", 400));
+  }
+
+  const bookCategory = await resolveCategory({ categoryId, category });
+  if (!bookCategory) {
+    return next(new ErrorHandler("Please select a valid category", 400));
   }
 
   if (Number(price) <= 0) {
@@ -46,10 +59,11 @@ export const addBook = catchAsyncErrors(async (req, res, next) => {
     description,
     price: Number(price),
     quantity: Number(quantity),
-    category,
+    categoryId: bookCategory.id,
     coverImageUrl,
     coverImagePublicId,
   });
+  book.category = bookCategory; // so the response carries the category name
 
   await Notification.create({
     message: `New book added: "${book.title}" by ${book.author}`,
@@ -67,7 +81,10 @@ export const addBook = catchAsyncErrors(async (req, res, next) => {
 
 // GET ALL BOOKS
 export const getAllBooks = catchAsyncErrors(async (req, res, next) => {
-  const books = await Book.findAll({ order: [["createdAt", "DESC"], ["id", "DESC"]] });
+  const books = await Book.findAll({
+    include: [categoryInclude],
+    order: [["createdAt", "DESC"], ["id", "DESC"]],
+  });
 
   res.status(200).json({
     success: true,
@@ -112,14 +129,25 @@ export const addBulkBooks = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Please provide an array of books", 400));
   }
 
-  const insertedBooks = await Book.bulkCreate(
-    books.map(({ coverImage, ...b }) => ({
+  // Map category names to ids in one query
+  const categories = await Category.findAll();
+  const idByName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
+
+  const rows = [];
+  for (const { coverImage, category, categoryId, ...b } of books) {
+    const resolvedId = parseId(categoryId) || idByName.get(String(category ?? "").trim().toLowerCase());
+    if (!resolvedId) {
+      return next(new ErrorHandler(`Unknown category for "${b.title}": ${category ?? categoryId}`, 400));
+    }
+    rows.push({
       ...b,
+      categoryId: resolvedId,
       coverImageUrl: coverImage?.url ?? null,
       coverImagePublicId: coverImage?.public_id ?? null,
-    })),
-    { validate: true, individualHooks: true }
-  );
+    });
+  }
+
+  const insertedBooks = await Book.bulkCreate(rows, { validate: true, individualHooks: true });
 
   res.status(201).json({
     success: true,

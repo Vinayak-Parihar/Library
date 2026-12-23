@@ -194,6 +194,16 @@ The frontend package currently does not define a test script, so no automated fr
 | GET | `/overdue` | Get overdue books (Admin) |
 | GET | `/stats` | Get borrow stats (Admin) |
 
+### Category Routes `/api/categories`
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Get all categories with book counts |
+| POST | `/` | Add category (Admin) |
+| PUT | `/:id` | Rename category (Admin) |
+| DELETE | `/:id` | Delete category with no books (Admin) |
+
+Admins manage categories from the **Categories** page in the sidebar. Nine defaults are seeded on first start.
+
 ### User Routes `/api/users`
 | Method | Endpoint | Description |
 |---|---|---|
@@ -222,6 +232,7 @@ The frontend package currently does not define a test script, so no automated fr
 | View All Users | ❌ | ✅ |
 | View Overdue Books | ❌ | ✅ |
 | View Borrow Stats | ❌ | ✅ |
+| Manage Categories | ❌ | ✅ |
 | Add New Admin | ❌ | ✅ |
 
 ---

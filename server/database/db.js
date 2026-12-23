@@ -53,6 +53,8 @@ export const connectDB = async () => {
     // Register every model and relation, then create any missing tables
     await import("../models/index.js");
     await sequelize.sync();
+    const { runMigrations } = await import("./migrate.js");
+    await runMigrations(sequelize);
     console.log("✅ MySQL Connected Successfully");
   } catch (error) {
     console.error("❌ MySQL Connection Error:", error.message);

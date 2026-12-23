@@ -1,8 +1,6 @@
 import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../database/db.js";
 
-export const BOOK_CATEGORIES = ["Fiction", "Non-Fiction", "Education", "Comics"];
-
 export class Book extends Model {
   get _id() {
     return this.id;
@@ -19,7 +17,9 @@ export class Book extends Model {
       price: v.price,
       quantity: v.quantity,
       available: v.available,
-      category: v.category,
+      // Category name as a string (what the client displays) plus its id
+      category: this.category ? this.category.name : undefined,
+      categoryId: v.categoryId,
       coverImage: v.coverImageUrl ? { url: v.coverImageUrl, public_id: v.coverImagePublicId } : {},
       createdAt: v.createdAt,
       updatedAt: v.updatedAt,
@@ -56,17 +56,8 @@ Book.init(
       validate: { min: { args: [0], msg: "Quantity cannot be negative" } },
     },
     available: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
-    category: {
-      type: DataTypes.ENUM(...BOOK_CATEGORIES),
-      allowNull: false,
-      defaultValue: "Education",
-      validate: {
-        isIn: {
-          args: [BOOK_CATEGORIES],
-          msg: `Category must be one of: ${BOOK_CATEGORIES.join(", ")}`,
-        },
-      },
-    },
+    // FK to categories.id (ON DELETE RESTRICT: a category with books cannot be deleted)
+    categoryId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
     coverImageUrl: { type: DataTypes.STRING(500), allowNull: true },
     coverImagePublicId: { type: DataTypes.STRING(255), allowNull: true },
   },

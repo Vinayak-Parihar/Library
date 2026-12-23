@@ -5,6 +5,7 @@ import bookReducer from "./slices/bookSlice";
 import borrowReducer from "./slices/borrowSlice";
 import userReducer from "./slices/userSlice";
 import notificationReducer from "./slices/notificationSlice";
+import categoryReducer from "./slices/categorySlice";
 
 export const store = configureStore({
   reducer: {
@@ -14,6 +15,7 @@ export const store = configureStore({
     borrow: borrowReducer, // Transactions: Active Loans & History
     users: userReducer,     // Registry: Member & Admin Management
     notifications: notificationReducer,
+    categories: categoryReducer, // Book categories (admin managed)
   },
   // Adding middleware configuration for high-performance "ShelfSync" operations
   middleware: (getDefaultMiddleware) =>

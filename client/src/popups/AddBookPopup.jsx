@@ -1,14 +1,21 @@
-import React, { useState } from "react";
-import { useDispatch } from "react-redux";
+import React, { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { addNewBook, fetchBooks } from "../store/slices/bookSlice";
 import { toggleAddBookPopup } from "../store/slices/popUpSlice";
+import { fetchCategories } from "../store/slices/categorySlice";
 
 const AddBookPopup = () => {
   const dispatch = useDispatch();
+  const { categories = [], loading: categoriesLoading } = useSelector((state) => state.categories || {});
+
+  // Categories are managed on the admin Categories page; always load the latest list
+  useEffect(() => {
+    dispatch(fetchCategories());
+  }, [dispatch]);
 
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
-  const [category, setCategory] = useState("");
+  const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
   const [coverImage, setCoverImage] = useState(null);
   const [price, setPrice] = useState("");
@@ -19,7 +26,7 @@ const AddBookPopup = () => {
   const formData = new FormData();
   formData.append("title", title);
   formData.append("author", author);
-  formData.append("category", category);
+  formData.append("categoryId", categoryId);
   formData.append("description", description);
   formData.append("price", price);
   formData.append("quantity", quantity);
@@ -72,20 +79,23 @@ const AddBookPopup = () => {
           <div>
             <label className="block text-gray-500 text-xs font-bold uppercase tracking-widest mb-1">Category</label>
             <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              disabled={categoriesLoading && categories.length === 0}
               className="w-full border border-gray-200 rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 transition-all bg-white"
             >
-              <option value="">Select category</option>
-              <option value="Fiction">Fiction</option>
-              <option value="Non-Fiction">Non-Fiction</option>
-              <option value="Education">Education</option>
-              <option value="Science">Science</option>
-              <option value="Technology">Technology</option>
-              <option value="History">History</option>
-              <option value="Biography">Biography</option>
-              <option value="Self-Help">Self-Help</option>
+              <option value="">
+                {categoriesLoading && categories.length === 0 ? "Loading categories…" : "Select category"}
+              </option>
+              {categories.map((c) => (
+                <option key={c._id} value={c._id}>{c.name}</option>
+              ))}
             </select>
+            {!categoriesLoading && categories.length === 0 && (
+              <p className="text-xs text-orange-500 mt-1">
+                No categories yet. Add one from the Categories page in the sidebar.
+              </p>
+            )}
           </div>
 
           <div>

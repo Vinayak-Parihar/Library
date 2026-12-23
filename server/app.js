@@ -12,6 +12,7 @@ import borrowRouter from "./routes/borrowRouter.js";
 import userRouter from "./routes/userRouter.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import notificationRouter from "./routes/notificationRouter.js";
+import categoryRouter from "./routes/categoryRouter.js";
 
 import { notifyUsers } from "./services/notifyUsers.js";
 import { removeUnverifiedAccounts } from "./services/removeUnverifiedAccounts.js";
@@ -129,6 +130,7 @@ app.use("/api/borrow", borrowRouter);
 app.use("/api/users", userRouter);
 app.use("/api/ai", aiRoutes);
 app.use("/api/notifications", notificationRouter);
+app.use("/api/categories", categoryRouter);
 
 notifyUsers();
 removeUnverifiedAccounts();
