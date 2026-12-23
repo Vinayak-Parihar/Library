@@ -43,7 +43,7 @@
 //   }
 
 //   return await getTransporter().sendMail({
-//   from: `"ShelfSync" <${process.env.SMTP_EMAIL}>`,
+//   from: `"PCMCS" <${process.env.SMTP_EMAIL}>`,
 //   to,
 //   subject: sub,
 //   html,
@@ -83,7 +83,7 @@
 //   }
 
 //   const { data, error } = await resend.emails.send({
-//     from: "ShelfSync <onboarding@resend.dev>",
+//     from: "PCMCS <onboarding@resend.dev>",
 //     to,
 //     subject: sub,
 //     html,
@@ -162,7 +162,7 @@ export const sendEmail = async (emailOrOptions, subject, message) => {
   }
 
   const info = await transporter.sendMail({
-    from: `"ShelfSync" <${process.env.SMTP_EMAIL}>`,
+    from: `"PCMCS" <${process.env.SMTP_EMAIL}>`,
     to,
     subject: sub,
     html,

@@ -30,7 +30,7 @@ export const notifyUsers = () => {
 
         await sendEmail({
           email: user.email,
-          subject: "📚 Book Due Reminder - ShelfSync",
+          subject: "📚 Book Due Reminder - PCMCS",
           message: `
 Hello ${user.name},
 
@@ -43,7 +43,7 @@ is due on: ${record.dueDate.toDateString()}
 Please return it on time to avoid late fees.
 
 Thanks,
-ShelfSync Team
+PCMCS Team
           `,
         });
 

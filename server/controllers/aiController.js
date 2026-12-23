@@ -11,7 +11,7 @@ export const getBookRecommendations = catchAsyncErrors(async (req, res, next) =>
     return next(new ErrorHandler("Please provide preferences or genres", 400));
   }
 
-  const prompt = `You are a library book recommendation assistant for ShelfSync.
+  const prompt = `You are a library book recommendation assistant for PCMCS.
 
 ${libraryBooks ? `Books available in the library:\n${libraryBooks}` : ""}
 

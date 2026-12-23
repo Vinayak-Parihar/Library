@@ -25,8 +25,8 @@ const TESTIMONIALS = [
 ];
 
 const FAQS = [
-  { q: "Is ShelfSync free to get started?", a: "Yes — our Starter plan is completely free with no credit card required. Upgrade anytime when you need more." },
-  { q: "How does the overdue reminder automation work?", a: "ShelfSync runs a scheduled job every 30 minutes. Any book due within 24 hours triggers an automatic email to the borrower." },
+  { q: "Is PCMCS free to get started?", a: "Yes — our Starter plan is completely free with no credit card required. Upgrade anytime when you need more." },
+  { q: "How does the overdue reminder automation work?", a: "PCMCS runs a scheduled job every 30 minutes. Any book due within 24 hours triggers an automatic email to the borrower." },
   { q: "Can I import my existing library data?", a: "Yes. You can add books manually or bulk-import them. Member data can also be migrated on Enterprise plans." },
   { q: "Is my data secure?", a: "All accounts use OTP-verified email, JWT authentication, and bcrypt-hashed passwords. Data is never sold or shared." },
 ];
@@ -72,7 +72,7 @@ export default function LandingPage() {
             <div className="w-7 h-7 bg-gray-900 rounded-lg flex items-center justify-center">
               <BookOpen className="w-4 h-4 text-white" />
             </div>
-            <span className="text-[16px] font-serif text-gray-900 tracking-tight">ShelfSync</span>
+            <span className="text-[16px] font-serif text-gray-900 tracking-tight">PCMCS</span>
           </div>
 
           {/* Nav links — centered */}
@@ -142,7 +142,7 @@ export default function LandingPage() {
             </h1>
 
             <p className="text-base md:text-[17px] text-gray-500 max-w-xl mx-auto leading-relaxed mb-7">
-              ShelfSync handles borrowing, overdue reminders, member management, and reporting — so you focus on connecting readers with books.
+              PCMCS handles borrowing, overdue reminders, member management, and reporting — so you focus on connecting readers with books.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
@@ -186,7 +186,7 @@ export default function LandingPage() {
                   <div className="w-6 h-6 bg-orange-500 rounded-md flex items-center justify-center">
                     <BookOpen className="w-3.5 h-3.5 text-white" />
                   </div>
-                  <span className="text-white text-[12px] font-semibold tracking-wide">ShelfSync</span>
+                  <span className="text-white text-[12px] font-semibold tracking-wide">PCMCS</span>
                 </div>
                 <p className="text-[8px] uppercase tracking-[0.22em] text-[#c4a882] px-2 mb-1">Core</p>
                 {[["Dashboard", true], ["Catalog", false], ["AI Picks", false]].map(([item, active]) => (
@@ -254,7 +254,7 @@ export default function LandingPage() {
                     <p className="text-[10px] text-white/85 font-serif leading-relaxed">
                       Embarking on the journey of reading fosters personal growth.
                     </p>
-                    <p className="text-[8px] text-orange-500 font-bold tracking-wider">— ShelfSync Team</p>
+                    <p className="text-[8px] text-orange-500 font-bold tracking-wider">— PCMCS Team</p>
                   </div>
                   {/* Borrow activity */}
                   <div className="bg-[#f5ede0] rounded-2xl p-4 border border-dashed border-orange-200">
@@ -326,7 +326,7 @@ export default function LandingPage() {
             {[
               ["01", "Create your library", "Sign up free, add your book catalog manually or import it. No tech skills needed."],
               ["02", "Add your members", "Invite readers via email. They verify with OTP and get instant access to the catalog."],
-              ["03", "Let ShelfSync run", "Issue books, track returns, and let automated reminders do the follow-up for you."],
+              ["03", "Let PCMCS run", "Issue books, track returns, and let automated reminders do the follow-up for you."],
             ].map(([num, title, desc]) => (
               <div key={num} className="relative bg-white border border-gray-100 rounded-3xl p-8 hover:shadow-md transition-all duration-300">
                 <div className="text-[72px] font-serif text-gray-100 leading-none mb-2 select-none">{num}</div>
@@ -432,7 +432,7 @@ export default function LandingPage() {
         <div className="absolute top-[-60px] right-[-60px] w-[300px] h-[300px] rounded-full bg-orange-600 opacity-10 blur-[100px] pointer-events-none" />
         <div className="relative max-w-2xl mx-auto text-center">
           <h2 className="text-4xl font-serif text-white mb-4">Ready to modernize your library?</h2>
-          <p className="text-gray-400 text-sm mb-8 leading-relaxed">Join hundreds of libraries already saving time with ShelfSync. Start free — no credit card required.</p>
+          <p className="text-gray-400 text-sm mb-8 leading-relaxed">Join hundreds of libraries already saving time with PCMCS. Start free — no credit card required.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/register" className="group inline-flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-400 text-white text-[11px] uppercase tracking-[0.2em] font-bold px-8 py-4 rounded-full transition-all">
               Start for free today <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -452,7 +452,7 @@ export default function LandingPage() {
               <div className="w-7 h-7 bg-orange-500 rounded-lg flex items-center justify-center">
                 <BookOpen className="w-4 h-4 text-white" />
               </div>
-              <span className="text-[17px] font-serif text-white">ShelfSync</span>
+              <span className="text-[17px] font-serif text-white">PCMCS</span>
             </div>
             <p className="text-gray-500 text-[12px] leading-relaxed mb-6">
               A modern library management system built for schools, colleges, and community libraries.
@@ -511,7 +511,7 @@ export default function LandingPage() {
 
         <div className="border-t border-white/[0.05] px-6 md:px-10 py-5">
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
-            <p className="text-[11px] text-gray-600 uppercase tracking-widest">© 2026 ShelfSync Systems. All Rights Reserved.</p>
+            <p className="text-[11px] text-gray-600 uppercase tracking-widest">© 2026 PCMCS. All Rights Reserved.</p>
             <div className="flex gap-6">
               {["Privacy", "Terms", "Cookies"].map(l => (
                 <a key={l} href="#" className="text-[11px] text-gray-600 hover:text-gray-400 uppercase tracking-wider transition-colors">{l}</a>

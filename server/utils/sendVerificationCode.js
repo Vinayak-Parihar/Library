@@ -12,7 +12,7 @@ export async function sendVerificationCode(verificationCode, email, res) {
   // Send email — let errors propagate to authController's try/catch
   await sendEmail(
     email,
-    "Your OTP for ShelfSync Account Verification",
+    "Your OTP for PCMCS Account Verification",
     message
   );
 

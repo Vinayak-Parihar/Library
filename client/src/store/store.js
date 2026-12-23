@@ -17,7 +17,7 @@ export const store = configureStore({
     notifications: notificationReducer,
     categories: categoryReducer, // Book categories (admin managed)
   },
-  // Adding middleware configuration for high-performance "ShelfSync" operations
+  // Adding middleware configuration for high-performance "PCMCS" operations
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: false, // Optional: useful if handling complex Date objects or specialized blobs

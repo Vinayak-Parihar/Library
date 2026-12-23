@@ -535,7 +535,7 @@ const UserDashboard = () => {
                   letterSpacing: "0.08em",
                 }}
               >
-                — ShelfSync Team
+                — PCMCS Team
               </p>
             </div>
             <div

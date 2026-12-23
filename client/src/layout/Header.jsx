@@ -310,7 +310,7 @@ const Header = ({ setSelectedComponent }) => {
                 <div style={styles.logoDot} />
               </div>
               <div style={styles.logoText}>
-                <span style={styles.logoName}>ShelfSync</span>
+                <span style={styles.logoName}>PCMCS</span>
                 <span style={styles.logoSub}>Library OS</span>
               </div>
             </div>

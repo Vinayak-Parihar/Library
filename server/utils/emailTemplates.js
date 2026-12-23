@@ -45,7 +45,7 @@ export function generateVerificationOtpEmailTemplate(verificationCode) {
       </p>
 
       <p style="font-size:12px;color:#aaa;">
-        © ${new Date().getFullYear()} ShelfSync. All rights reserved.
+        © ${new Date().getFullYear()} PCMCS. All rights reserved.
       </p>
 
     </div>
@@ -62,7 +62,7 @@ export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
       <p>Hello,</p>
       
       <p>
-        You requested to reset your password for your <b>ShelfSync</b> account.
+        You requested to reset your password for your <b>PCMCS</b> account.
       </p>
       
       <p>
@@ -96,7 +96,7 @@ export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
       
       <br/>
       <p>Thanks,</p>
-      <p><b>ShelfSync Team</b></p>
+      <p><b>PCMCS Team</b></p>
     </div>
   `;
 }

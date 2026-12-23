@@ -168,7 +168,7 @@ export const forgotPassword = catchAsyncErrors(async (req, res, next) => {
   const message = generateForgotPasswordEmailTemplate(resetPasswordUrl);
 
   try {
-    await sendEmail(user.email, "SHELFSYNC Password Recovery", message);
+    await sendEmail(user.email, "PCMCS Password Recovery", message);
 
     res.status(200).json({
       success: true,

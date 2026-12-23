@@ -1,6 +1,6 @@
-﻿# 📚 ShelfSync — Library Management System
+﻿# 📚 PCMCS — Library Management System
 
-A full-stack Library Management System built with React, Node.js/Express and MySQL. ShelfSync goes beyond a basic CRUD app — it features secure authentication, role-based authorization, OTP verification, a book issuing system, and automation, making it a real-world level project.
+A full-stack Library Management System built with React, Node.js/Express and MySQL. PCMCS goes beyond a basic CRUD app — it features secure authentication, role-based authorization, OTP verification, a book issuing system, and automation, making it a real-world level project.
 
 ---
 
