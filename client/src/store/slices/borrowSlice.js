@@ -1,3 +1,4 @@
+import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 import { toggleRecordBookPopup } from "./popUpSlice";
@@ -99,7 +100,7 @@ export const {
 export const fetchMyBorrows = () => async (dispatch) => {
   dispatch(fetchMyBorrowsRequest());
   try {
-    const { data } = await axios.get("https://shelfsync-api.onrender.com/api/borrow/my-borrows", { withCredentials: true });
+    const { data } = await axios.get(`${API_BASE}/borrow/my-borrows`, { withCredentials: true });
     // Note: Matches 'borrows' key from your getBorrowedBooks controller
     dispatch(fetchMyBorrowsSuccess(data.borrows)); 
   } catch (error) {
@@ -111,7 +112,7 @@ export const fetchMyBorrows = () => async (dispatch) => {
 export const fetchAllBorrows = () => async (dispatch) => {
   dispatch(fetchAllBorrowsRequest());
   try {
-    const { data } = await axios.get("https://shelfsync-api.onrender.com/api/borrow/all", { withCredentials: true });
+    const { data } = await axios.get(`${API_BASE}/borrow/all`, { withCredentials: true });
     dispatch(fetchAllBorrowsSuccess(data.allBorrows));
   } catch (error) {
     dispatch(fetchAllBorrowsFailure(error.response?.data?.message || "Admin Error: Failed to load all records"));
@@ -123,7 +124,7 @@ export const recordBookBorrow = (bookId) => async (dispatch) => {
   dispatch(recordBookRequest());
   try {
     const { data } = await axios.post(
-      "https://shelfsync-api.onrender.com/api/borrow/borrow", 
+      `${API_BASE}/borrow/borrow`, 
       { bookId }, 
       { withCredentials: true }
     );
@@ -141,7 +142,7 @@ export const returnBorrowedBook = (borrowId) => async (dispatch) => {
   dispatch(returnBookRequest());
   try {
     const { data } = await axios.put(
-      `https://shelfsync-api.onrender.com/api/borrow/return/${borrowId}`, // ✅ borrowId in URL
+      `${API_BASE}/borrow/return/${borrowId}`, // ✅ borrowId in URL
       {},                                                     // ✅ empty body
       { withCredentials: true }
     );
@@ -154,7 +155,7 @@ export const returnBorrowedBook = (borrowId) => async (dispatch) => {
 
 export const fetchBorrowHistory = () => async (dispatch) => {
   try {
-    const { data } = await axios.get("https://shelfsync-api.onrender.com/api/borrow/borrow-history", { withCredentials: true });
+    const { data } = await axios.get(`${API_BASE}/borrow/borrow-history`, { withCredentials: true });
     dispatch(fetchBorrowHistorySuccess(data.history));
   } catch (error) {
     console.error("Failed to fetch borrow history:", error);

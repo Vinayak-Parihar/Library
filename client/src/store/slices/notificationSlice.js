@@ -1,7 +1,8 @@
+import { API_BASE } from "../../config.js";
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axios from "axios";
 
-const API = "https://shelfsync-api.onrender.com/api/notifications";
+const API = `${API_BASE}/notifications`;
 
 // Thunks
 export const fetchNotifications = createAsyncThunk(

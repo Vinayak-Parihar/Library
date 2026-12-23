@@ -1,3 +1,4 @@
+import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 import toast from "react-hot-toast";
@@ -47,7 +48,7 @@ export const {
 export const getUsers = () => async (dispatch) => {
   dispatch(getUsersRequest());
   try {
-    const { data } = await axios.get("https://shelfsync-api.onrender.com/api/users/", { 
+    const { data } = await axios.get(`${API_BASE}/users/`, { 
       withCredentials: true 
     });
     dispatch(getUsersSuccess(data.users));
@@ -62,7 +63,7 @@ export const addNewAdmin = (formData) => async (dispatch) => {
   dispatch(addNewAdminRequest());
   try {
     const { data } = await axios.post(
-      "https://shelfsync-api.onrender.com/api/users/admin", // matched to your backend router
+      `${API_BASE}/users/admin`, // matched to your backend router
       formData,
       { 
         withCredentials: true,

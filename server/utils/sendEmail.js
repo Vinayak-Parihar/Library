@@ -113,7 +113,22 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// Dev mode: with no SMTP credentials, emails are printed to the console instead of sent.
+const isConsoleEmail = () => !process.env.SMTP_EMAIL || !process.env.SMTP_PASSWORD;
+
+const htmlToText = (html = "") =>
+  String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 export const verifyEmailConnection = async () => {
+  if (isConsoleEmail()) {
+    console.log("📧 SMTP not configured: emails (OTP, reset links) will be printed to this console");
+    return;
+  }
   try {
     await transporter.verify();
     console.log("✅ Gmail SMTP connection successful");
@@ -135,6 +150,15 @@ export const sendEmail = async (emailOrOptions, subject, message) => {
     to = emailOrOptions;
     sub = subject;
     html = message;
+  }
+
+  if (isConsoleEmail()) {
+    console.log("\n================ 📧 EMAIL (console mode) ================");
+    console.log(`To:      ${to}`);
+    console.log(`Subject: ${sub}`);
+    console.log(`Body:    ${htmlToText(html)}`);
+    console.log("=========================================================\n");
+    return { messageId: "console" };
   }
 
   const info = await transporter.sendMail({

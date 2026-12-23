@@ -1,3 +1,4 @@
+import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 import { toggleAddBookPopup } from "./popUpSlice";
@@ -60,7 +61,7 @@ export const {
 export const fetchBooks = () => async (dispatch) => {
   dispatch(fetchBooksRequest());
   try {
-    const response = await axios.get("https://shelfsync-api.onrender.com/api/books/", { 
+    const response = await axios.get(`${API_BASE}/books/`, { 
       withCredentials: true 
     });
     dispatch(fetchBooksSuccess(response.data.books));
@@ -75,7 +76,7 @@ export const addNewBook = (formData) => async (dispatch) => {
   dispatch(addBookRequest());
   try {
     const response = await axios.post(
-      "https://shelfsync-api.onrender.com/api/books/admin/add", 
+      `${API_BASE}/books/admin/add`, 
       formData, // Use the correct variable name here
       {
         withCredentials: true,

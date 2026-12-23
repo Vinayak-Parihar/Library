@@ -1,3 +1,4 @@
+import { API_BASE } from "../config.js";
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
 import { Sparkles, BookOpen, Wand2, CheckCircle2, XCircle } from "lucide-react";
@@ -45,7 +46,7 @@ const AIRecommendations = () => {
     const libraryTitles = books.map((b) => b.title).join(", ");
 
     try {
-      const response = await fetch("https://shelfsync-api.onrender.com/api/ai/recommend", {
+      const response = await fetch(`${API_BASE}/ai/recommend`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

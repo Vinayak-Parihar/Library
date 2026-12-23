@@ -1,11 +1,12 @@
 import axios from "axios";
+import { API_BASE } from "../config.js";
 import toast from "react-hot-toast";
 import { store } from "../store/store"; // Import store to dispatch global actions
 import { logout } from "../store/slices/authSlice";
 
 const API = axios.create({
   // Dynamic baseURL based on environment
-  baseURL: import.meta.env.VITE_API_URL || "https://shelfsync-api.onrender.com",
+  baseURL: API_BASE,
   withCredentials: true, // Crucial for Cookie-based Auth
   headers: {
     "Content-Type": "application/json",

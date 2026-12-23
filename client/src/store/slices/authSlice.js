@@ -1,3 +1,4 @@
+import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 
@@ -193,7 +194,7 @@ export const {
 // ASYNC THUNKS
 ////////////////////////////////////////////////////////
 
-const BASE_URL = "https://shelfsync-api.onrender.com/api/auth";
+const BASE_URL = `${API_BASE}/auth`;
 
 // 1. REGISTER
 export const register = (userData) => async (dispatch) => {
