@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
 import { getUser } from './store/slices/authSlice';
@@ -12,6 +12,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import OTPVerification from "./pages/OTPVerify";
 import LandingPage from './pages/LandingPage';
+import Scan from './pages/Scan';
 
 // FIX: All guards read `initializing` and return null (blank) while getUser()
 // is still in flight. Without this, a logged-in user hitting refresh briefly
@@ -19,9 +20,20 @@ import LandingPage from './pages/LandingPage';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, initializing } = useSelector((state) => state.auth);
+  const location = useLocation();
   if (initializing) return null;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    // Come back here after logging in (e.g. a door QR scan made while logged out)
+    const next = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?next=${next}`} replace />;
+  }
   return children;
+};
+
+// Only same-site paths, so ?next= cannot send anyone to another website
+const safeNext = (search) => {
+  const next = new URLSearchParams(search).get('next');
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
 };
 
 const AdminRoute = ({ children }) => {
@@ -34,9 +46,11 @@ const AdminRoute = ({ children }) => {
 
 const GuestRoute = ({ children }) => {
   const { isAuthenticated, initializing, user } = useSelector((state) => state.auth);
+  const location = useLocation();
   if (initializing) return null;
   if (isAuthenticated) {
-    return <Navigate to={user?.role === "admin" ? "/admin/dashboard" : "/dashboard"} replace />;
+    const next = safeNext(location.search);
+    return <Navigate to={next || (user?.role === "admin" ? "/admin/dashboard" : "/dashboard")} replace />;
   }
   return children;
 };
@@ -60,6 +74,7 @@ const AppRoutes = () => {
       <Route path="/" element={<LandingPage />} />
       <Route path="/dashboard" element={<ProtectedRoute><Home /></ProtectedRoute>} />
       <Route path="/admin/dashboard" element={<AdminRoute><Home /></AdminRoute>} />
+      <Route path="/scan" element={<ProtectedRoute><Scan /></ProtectedRoute>} />
       <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
       <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
       <Route path="/password/forgot" element={<ForgotPassword />} />

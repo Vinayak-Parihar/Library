@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { RiAdminFill } from "react-icons/ri";
 import {
   LayoutDashboard, Book, Library, Users, LogOut,
-  X, BookOpenCheck, ShieldCheck, Layers, ChevronRight, Tags
+  X, BookOpenCheck, ShieldCheck, Layers, ChevronRight, Tags, DoorOpen, ScanLine
 } from "lucide-react";
 import { toggleAddNewAdminPopup, toggleSettingPopup } from "../store/slices/popUpSlice";
 import AddNewAdmin from "../popups/AddNewAdmin";
@@ -233,7 +233,7 @@ const SideBar = ({
             </div>
             <div>
               <p style={{ color: C.textPrimary, fontWeight: 900, fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "'Georgia', serif", margin: 0, lineHeight: 1 }}>
-                ShelfSync
+                PCMCS
               </p>
               <p style={{ color: C.textFaint, fontSize: 8, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase", marginTop: 3, fontFamily: "system-ui", lineHeight: 1, margin: 0, marginTop: 4 }}>
                 Library OS
@@ -256,6 +256,7 @@ const SideBar = ({
               <NavItem name="catalog" icon={Library} label="Inventory" />
               <NavItem name="categories" icon={Tags} label="Categories" />
               <NavItem name="users" icon={Users} label="User Base" />
+              <NavItem name="visits" icon={DoorOpen} label="Library Visits" />
 
               <div style={{ marginTop: 8 }}>
                 <button
@@ -301,6 +302,7 @@ const SideBar = ({
           {user?.role === "user" && (
             <>
               <SectionLabel label="Personal" />
+              <NavItem name="library" icon={ScanLine} label="Library Check-in" />
               <NavItem name="my borrowed books" icon={BookOpenCheck} label="My Records" />
             </>
           )}

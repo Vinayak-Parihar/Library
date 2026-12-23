@@ -19,6 +19,10 @@ cloudinary.config({
 // Connect to MySQL and create missing tables before accepting requests
 await connectDB();
 
+// Close library visits left open past closing time, then every minute
+const { startLibraryAutoCheckout } = await import("./services/libraryAttendance.js");
+startLibraryAutoCheckout();
+
 // Verify Gmail SMTP
 verifyEmailConnection();
 

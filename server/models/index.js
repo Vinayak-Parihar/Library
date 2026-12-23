@@ -4,6 +4,7 @@ import { Book } from "./bookModel.js";
 import { Borrow } from "./borrowModel.js";
 import { Notification } from "./notificationModel.js";
 import { Category } from "./categoryModel.js";
+import { LibraryVisit, LibraryHoliday, AppSetting } from "./libraryModels.js";
 
 User.hasMany(Borrow, { foreignKey: "userId", as: "borrows", onDelete: "CASCADE" });
 Borrow.belongsTo(User, { foreignKey: "userId", as: "user", onDelete: "CASCADE" });
@@ -17,7 +18,10 @@ Notification.belongsTo(Book, { foreignKey: "relatedBookId", as: "relatedBook", o
 Category.hasMany(Book, { foreignKey: "categoryId", as: "books", onDelete: "RESTRICT" });
 Book.belongsTo(Category, { foreignKey: "categoryId", as: "category", onDelete: "RESTRICT" });
 
+User.hasMany(LibraryVisit, { foreignKey: "userId", as: "libraryVisits", onDelete: "CASCADE" });
+LibraryVisit.belongsTo(User, { foreignKey: "userId", as: "user", onDelete: "CASCADE" });
+
 // Include this wherever a book is returned so `book.category` is the category name
 export const categoryInclude = { model: Category, as: "category", attributes: ["id", "name"] };
 
-export { User, Book, Borrow, Notification, Category };
+export { User, Book, Borrow, Notification, Category, LibraryVisit, LibraryHoliday, AppSetting };

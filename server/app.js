@@ -13,6 +13,7 @@ import userRouter from "./routes/userRouter.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import notificationRouter from "./routes/notificationRouter.js";
 import categoryRouter from "./routes/categoryRouter.js";
+import libraryRouter from "./routes/libraryRouter.js";
 
 import { notifyUsers } from "./services/notifyUsers.js";
 import { removeUnverifiedAccounts } from "./services/removeUnverifiedAccounts.js";
@@ -40,6 +41,16 @@ app.use(
 
       // Allow explicitly configured origins
       if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      // Development only: phones on the same Wi-Fi open the Vite dev server by
+      // its LAN address (e.g. http://192.168.1.5:5173) to test QR check-in
+      const isLanDevOrigin =
+        process.env.NODE_ENV === "development" &&
+        /^http:\/\/(192\.168|10)\.\d{1,3}\.\d{1,3}(\.\d{1,3})?:5173$/.test(origin);
+
+      if (isLanDevOrigin) {
         return callback(null, true);
       }
 
@@ -131,6 +142,7 @@ app.use("/api/users", userRouter);
 app.use("/api/ai", aiRoutes);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/categories", categoryRouter);
+app.use("/api/library", libraryRouter);
 
 notifyUsers();
 removeUnverifiedAccounts();

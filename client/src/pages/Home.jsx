@@ -11,6 +11,8 @@ import MyBorrowedBooks from '../components/MyBorrowedBooks';
 import Header from '../layout/Header';
 import AIRecommendations from '../components/AIRecommendations';
 import CategoryManagement from '../components/CategoryManagement';
+import LibraryVisits from '../components/LibraryVisits';
+import LibraryCheckIn from '../components/LibraryCheckIn';
 
 const Home = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -57,6 +59,10 @@ const Home = () => {
                 return user?.role === "admin" ? <Users /> : null;
               case "categories":
                 return user?.role === "admin" ? <CategoryManagement /> : null;
+              case "visits":
+                return user?.role === "admin" ? <LibraryVisits /> : null;
+              case "library":
+                return user?.role === "user" ? <LibraryCheckIn /> : null;
               case "my borrowed books":
                 return <MyBorrowedBooks />;
               case "ai":
