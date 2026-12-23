@@ -1,5 +1,13 @@
 {
-  "dependencies": {
-    "bcryptjs": "^3.0.3"
+  "name": "pcmcs-library",
+  "private": true,
+  "description": "PCMCS Library: Express API + React client, deployed as one Node.js app",
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm --prefix server ci --omit=dev && npm --prefix client ci && npm --prefix client run build",
+    "start": "node server/server.js"
   }
 }

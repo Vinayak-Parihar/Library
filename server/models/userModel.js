@@ -22,7 +22,7 @@ class User extends Model {
 
   generateToken() {
     return jwt.sign({ id: this.id }, process.env.JWT_SECRET, {
-      expiresIn: process.env.JWT_EXPIRES,
+      expiresIn: process.env.JWT_EXPIRES || "7d",
     });
   }
 

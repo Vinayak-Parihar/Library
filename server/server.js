@@ -1,7 +1,10 @@
 
 import { config } from "dotenv";
+import { fileURLToPath } from "url";
 
-config({ path: "./config/config.env" });
+// Local development reads server/config/config.env (works from any working folder).
+// On Hostinger the variables come from hPanel and this file does not exist.
+config({ path: fileURLToPath(new URL("./config/config.env", import.meta.url)), quiet: true });
 
 // Import modules after loading environment variables
 const { app } = await import("./app.js");

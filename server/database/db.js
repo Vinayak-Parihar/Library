@@ -2,7 +2,9 @@ import { Sequelize } from "sequelize";
 import mysql from "mysql2/promise";
 
 const {
-  MYSQL_URL,
+  // Hostinger's "Connect a database" sets DATABASE_URL; MYSQL_URL also works
+  DATABASE_URL,
+  MYSQL_URL: MYSQL_URL_ENV,
   DB_HOST = "127.0.0.1",
   DB_PORT = "3306",
   DB_USER = "root",
@@ -11,6 +13,7 @@ const {
   DB_SSL,
   DB_LOGGING,
 } = process.env;
+const MYSQL_URL = MYSQL_URL_ENV || DATABASE_URL;
 
 const common = {
   dialect: "mysql",
@@ -31,19 +34,26 @@ export const sequelize = MYSQL_URL
       port: Number(DB_PORT),
     });
 
-// Create the database if it does not exist yet (local development convenience)
+// Create the database if it does not exist yet (local development convenience).
+// Shared hosting users usually may not create databases; the one made in hPanel is used then.
 const ensureDatabase = async () => {
   if (MYSQL_URL) return;
-  const conn = await mysql.createConnection({
-    host: DB_HOST,
-    port: Number(DB_PORT),
-    user: DB_USER,
-    password: DB_PASSWORD,
-  });
-  await conn.query(
-    `CREATE DATABASE IF NOT EXISTS \`${DB_NAME.replace(/`/g, "")}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-  );
-  await conn.end();
+  let conn;
+  try {
+    conn = await mysql.createConnection({
+      host: DB_HOST,
+      port: Number(DB_PORT),
+      user: DB_USER,
+      password: DB_PASSWORD,
+    });
+    await conn.query(
+      `CREATE DATABASE IF NOT EXISTS \`${DB_NAME.replace(/`/g, "")}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+  } catch (error) {
+    console.warn(`⚠️  Could not create database ${DB_NAME} (${error.code || error.message}); using the existing one`);
+  } finally {
+    await conn?.end().catch(() => {});
+  }
 };
 
 export const connectDB = async () => {

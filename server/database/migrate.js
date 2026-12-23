@@ -4,7 +4,7 @@
 import { DataTypes } from "sequelize";
 
 export const runMigrations = async (sequelize) => {
-  const { Category } = sequelize.models;
+  const { Category, User } = sequelize.models;
   const { DEFAULT_CATEGORIES } = await import("../models/categoryModel.js");
   const qi = sequelize.getQueryInterface();
 
@@ -72,5 +72,27 @@ export const runMigrations = async (sequelize) => {
   const userIndexes = await qi.showIndex("users");
   if (!userIndexes.some((i) => i.fields?.some((f) => f.attribute === "libraryNo"))) {
     await qi.addIndex("users", ["libraryNo"]);
+  }
+
+  // 4. First admin on a fresh server without shell access (e.g. Hostinger web hosting):
+  //    set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD once. Ignored when any admin exists.
+  const { BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD, BOOTSTRAP_ADMIN_NAME } = process.env;
+  if (BOOTSTRAP_ADMIN_EMAIL && BOOTSTRAP_ADMIN_PASSWORD && (await User.count({ where: { role: "admin" } })) === 0) {
+    if (BOOTSTRAP_ADMIN_PASSWORD.length < 8) {
+      console.warn("⚠️  BOOTSTRAP_ADMIN_PASSWORD must be at least 8 characters; no admin created");
+    } else {
+      const { default: bcrypt } = await import("bcryptjs");
+      const email = BOOTSTRAP_ADMIN_EMAIL.trim().toLowerCase();
+      const values = {
+        name: BOOTSTRAP_ADMIN_NAME || "Library Admin",
+        password: await bcrypt.hash(BOOTSTRAP_ADMIN_PASSWORD, 10),
+        role: "admin",
+        accountVerified: true,
+      };
+      const existing = await User.findOne({ where: { email } });
+      if (existing) await existing.update(values);
+      else await User.create({ email, ...values });
+      console.log(`👤 Admin account ready: ${email}. Remove BOOTSTRAP_ADMIN_* from the environment now.`);
+    }
   }
 };

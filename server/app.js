@@ -2,6 +2,10 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import expressFileUpload from "express-fileupload";
+import os from "os";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
 import { connectDB } from "./database/db.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
@@ -20,6 +24,9 @@ import { removeUnverifiedAccounts } from "./services/removeUnverifiedAccounts.js
 
 export const app = express();
 
+// Behind Hostinger's (or any) HTTPS proxy: trust X-Forwarded-* for protocol and client IP
+app.set("trust proxy", 1);
+
 // CORS - Multi-origin (supports Netlify, Vercel, and localhost)
 
 // CORS - Allow production, Vercel previews, and localhost
@@ -29,8 +36,9 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 // Add the configured frontend URL from Render environment variables
-if (process.env.FRONTEND_URL) {
-  allowedOrigins.push(process.env.FRONTEND_URL.replace(/\/$/, ""));
+// FRONTEND_URL may list several origins, comma-separated (e.g. https://pcmcs.in,https://www.pcmcs.in)
+for (const url of (process.env.FRONTEND_URL || "").split(",")) {
+  if (url.trim()) allowedOrigins.push(url.trim().replace(/\/$/, ""));
 }
 
 app.use(
@@ -124,7 +132,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use(
   expressFileUpload({
     useTempFiles: true,
-    tempFileDir: "./tmp/",
+    // System temp folder: always writable, and outside the deployed build folder
+    tempFileDir: path.join(os.tmpdir(), "pcmcs-uploads"),
   })
 );
 
@@ -146,6 +155,17 @@ app.use("/api/library", libraryRouter);
 
 notifyUsers();
 removeUnverifiedAccounts();
+
+// Production: serve the built React app (client/dist) from this same server, so the
+// site and /api share one origin. Any non-API GET falls back to index.html for the router.
+const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../client/dist");
+if (fs.existsSync(path.join(clientDist, "index.html"))) {
+  app.use(express.static(clientDist, { index: false, maxAge: "1h" }));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    res.sendFile(path.join(clientDist, "index.html"));
+  });
+}
 
 // Add BEFORE errorMiddleware
 app.use((req, res) => {

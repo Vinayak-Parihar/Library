@@ -1,8 +1,9 @@
 // Create the first admin (or promote an existing user) from the command line.
 // Usage: npm run create-admin -- <email> <password> [name]
 import { config } from "dotenv";
+import { fileURLToPath } from "url";
 
-config({ path: "./config/config.env", quiet: true });
+config({ path: fileURLToPath(new URL("../config/config.env", import.meta.url)), quiet: true });
 
 const [email, password, ...nameParts] = process.argv.slice(2);
 const name = nameParts.join(" ") || "Admin";
