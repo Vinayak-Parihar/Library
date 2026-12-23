@@ -22,7 +22,4 @@ router.get("/", getAllBooks);
 router.delete("/:id", isAuthenticated, isAuthorized("admin"), deleteBook);
 
 
-console.log(typeof isAuthenticated);
-console.log(typeof isAuthorized("admin"));
-console.log("addBook type:", typeof addBook);
 export default router;
