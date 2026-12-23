@@ -16,8 +16,8 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_CLIENT_SECRET,
 });
 
-// Connect to MongoDB
-connectDB();
+// Connect to MySQL and create missing tables before accepting requests
+await connectDB();
 
 // Verify Gmail SMTP
 verifyEmailConnection();

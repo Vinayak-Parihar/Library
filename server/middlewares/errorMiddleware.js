@@ -10,9 +10,9 @@ export const errorMiddleware = (err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.message = err.message || "Internal Server Error";
 
-  // Duplicate Key Error (MongoDB)
-  if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
+  // Duplicate key (MySQL unique index)
+  if (err.name === "SequelizeUniqueConstraintError") {
+    const field = err.errors?.[0]?.path || Object.keys(err.fields || {})[0] || "Value";
 
     err = new ErrorHandler(
       `${field} already exists. Please use a different ${field}.`,
@@ -20,13 +20,22 @@ export const errorMiddleware = (err, req, res, next) => {
     );
   }
 
-  // Mongoose Validation Error
-  if (err.name === "ValidationError") {
-    const message = Object.values(err.errors)
-      .map((val) => val.message)
-      .join(", ");
+  // Model validation error
+  if (err.name === "SequelizeValidationError") {
+    const message = (err.errors || []).map((e) => e.message).join(", ");
 
-    err = new ErrorHandler(message, 400);
+    err = new ErrorHandler(message || "Validation failed", 400);
+  }
+
+  // Missing related row (e.g. a borrow pointing to a user that does not exist)
+  if (err.name === "SequelizeForeignKeyConstraintError") {
+    err = new ErrorHandler("Related record not found", 400);
+  }
+
+  // Other database errors: log the details, return a generic message
+  if (err.name === "SequelizeDatabaseError" || err.name === "SequelizeConnectionError") {
+    console.error("Database error:", err.message);
+    err = new ErrorHandler("Database error", 500);
   }
 
   // Invalid JWT
@@ -42,14 +51,6 @@ export const errorMiddleware = (err, req, res, next) => {
     err = new ErrorHandler(
       "Token has expired. Please login again.",
       401
-    );
-  }
-
-  // Invalid MongoDB ObjectId
-  if (err.name === "CastError") {
-    err = new ErrorHandler(
-      `Invalid ${err.path}: ${err.value}`,
-      400
     );
   }
 

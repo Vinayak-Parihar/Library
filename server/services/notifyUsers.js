@@ -1,8 +1,7 @@
 import cron from "node-cron";
+import { Op } from "sequelize";
 import { sendEmail } from "../utils/sendEmail.js";
-import { Borrow } from "../models/borrowModel.js";
-import User from "../models/userModel.js";
-import { Book } from "../models/bookModel.js";
+import { Borrow, User, Book } from "../models/index.js";
 
 export const notifyUsers = () => {
   // ⏰ Runs every 30 minutes
@@ -12,20 +11,23 @@ export const notifyUsers = () => {
 
       const oneDayFromNow = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-      // ✅ Correct query
-      const borrowers = await Borrow.find({
-        dueDate: { $lte: oneDayFromNow },
-        returned: false,
-        notified: false,
-      }).populate("user").populate("book");
+      const borrowers = await Borrow.findAll({
+        where: {
+          dueDate: { [Op.lte]: oneDayFromNow },
+          returned: false,
+          notified: false,
+        },
+        include: [
+          { model: User, as: "user", attributes: ["id", "name", "email"] },
+          { model: Book, as: "book", attributes: ["id", "title", "author"] },
+        ],
+      });
 
       for (const record of borrowers) {
         if (!record.user || !record.book) continue;
 
-        const user = record.user;
-        const book = record.book;
+        const { user, book } = record;
 
-        // ✅ Send email
         await sendEmail({
           email: user.email,
           subject: "📚 Book Due Reminder - ShelfSync",
@@ -45,7 +47,6 @@ ShelfSync Team
           `,
         });
 
-        // ✅ Mark as notified
         record.notified = true;
         await record.save();
         console.log(`✅ Reminder sent to ${user.email} for "${book.title}"`);

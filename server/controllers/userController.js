@@ -1,35 +1,36 @@
+import { fn, col } from "sequelize";
 import catchAsyncErrors from "../middlewares/catchAsyncErrors.js";
 import ErrorHandler from "../middlewares/errorMiddleware.js";
-import User from "../models/userModel.js";
+import { User, Borrow } from "../models/index.js";
 import bcrypt from "bcryptjs";
 import { v2 as cloudinary } from "cloudinary";
 import { sendToken } from "../utils/sendToken.js";
-import { Borrow } from "../models/borrowModel.js"; // ✅ only once
 
 export const getUsers = catchAsyncErrors(async (req, res, next) => {
-  const users = await User.find({ accountVerified: true });
+  // One query for all active-borrow counts instead of one per user
+  const [users, counts] = await Promise.all([
+    User.findAll({ where: { accountVerified: true }, order: [["createdAt", "DESC"]] }),
+    Borrow.findAll({
+      attributes: ["userId", [fn("COUNT", col("id")), "activeBorrows"]],
+      where: { returned: false },
+      group: ["userId"],
+      raw: true,
+    }),
+  ]);
 
-  const usersWithBorrowCount = await Promise.all(
-    users.map(async (user) => {
-      const borrowCount = await Borrow.countDocuments({
-        user: user._id,
-        returned: false,
-      });
-      return {
-        ...user.toObject(),
-        activeBorrows: borrowCount,
-      };
-    })
-  );
+  const countByUser = new Map(counts.map((c) => [c.userId, Number(c.activeBorrows)]));
 
   res.status(200).json({
     success: true,
-    users: usersWithBorrowCount,
+    users: users.map((user) => ({
+      ...user.toJSON(),
+      activeBorrows: countByUser.get(user.id) || 0,
+    })),
   });
 });
 
 export const getAllUsers = catchAsyncErrors(async (req, res, next) => {
-  const users = await User.find({ accountVerified: true }).select("-password");
+  const users = await User.findAll({ where: { accountVerified: true } });
   res.status(200).json({ success: true, count: users.length, users });
 });
 
@@ -45,13 +46,14 @@ export const registerNewAdmin = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Only JPEG, PNG and JPG images are allowed", 400));
   }
 
-  const { name, email, password } = req.body;
+  const { name, password } = req.body;
+  const email = String(req.body.email || "").trim().toLowerCase();
 
   if (!name || !email || !password) {
     return next(new ErrorHandler("Please fill all fields", 400));
   }
 
-  const existingUser = await User.findOne({ email });
+  const existingUser = await User.findOne({ where: { email } });
   if (existingUser) {
     return next(new ErrorHandler("User with this email already exists", 400));
   }
@@ -78,10 +80,8 @@ export const registerNewAdmin = catchAsyncErrors(async (req, res, next) => {
     password: hashedPassword,
     role: "admin",
     accountVerified: true,
-    avatar: {
-      url: cloudinaryResponse.secure_url,
-      public_id: cloudinaryResponse.public_id,
-    },
+    avatarUrl: cloudinaryResponse.secure_url,
+    avatarPublicId: cloudinaryResponse.public_id,
   });
 
   sendToken(admin, 201, "Admin registered successfully", res);

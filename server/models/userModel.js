@@ -1,124 +1,100 @@
-import mongoose from "mongoose";
-// Mongoose MongoDB ke saath interact karne ke liye use hota hai
+import { DataTypes, Model } from "sequelize";
 import jwt from "jsonwebtoken";
-import crypto from "crypto";  
+import crypto from "crypto";
+import { sequelize } from "../database/db.js";
 
-// User Schema (Database structure)
-const userSchema = new mongoose.Schema(
-{
-  name:{
-    type:String,        
-    required:true,      // Name mandatory hai
-    trim:true           // Extra spaces automatically remove ho jayenge
-  },
-
-  email:{
-    type:String,
-    required:true,      // Email mandatory hai
-    unique:true,        // Same email dobara store nahi ho sakta
-    trim:true,
-    lowercase:true      // Email automatically lowercase ho jayega
-  },
-
-  password:{
-    type:String,
-    required:true,
-    minlength:6,        // Minimum password length
-    select:false        // Password queries me return nahi hoga
-  },
-
-  role:{
-    type:String,
-    enum:["user","admin"], 
-    default:"user"       
-  },
-
-  accountVerified:{
-    type:Boolean,
-    default:false
-  },
-
-  // Borrowed books ka record
-  borrowedBooks:[
-    {
-      bookId:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref:"Book"
-      },
-
-      returned:{
-        type:Boolean,
-        default:false
-      },
-
-      bookTitle:String,
-      borrowDate:Date,
-      dueDate:Date
-    },
-  ],
-
-  // User avatar
-  avatar:{
-    url:String,
-    public_id:String
-  },
-
-  // Password reset fields
-  resetPasswordToken:String,
-  resetPasswordExpire:Date,
-
-  // OTP verification fields
-  verificationCode:Number,
-  verificationCodeExpire:Date
-
-},
-{
-  timestamps:true
-}
-);
-
-
-// OTP generate method
-userSchema.methods.generateVerificationCode = function(){
-
-  function generateRandomFiveDigitCode() {
-
-    const firstDigit = Math.floor(Math.random() * 9) + 1;
-
-    const otherDigits = Math.floor(Math.random() * 10000)
-      .toString()
-      .padStart(4,'0');
-
-    return parseInt(firstDigit + otherDigits);
+class User extends Model {
+  // Mongo-era alias so existing code and the client can keep using _id
+  get _id() {
+    return this.id;
   }
 
-  const verificationCode = generateRandomFiveDigitCode();
+  // OTP generate method (5 digits, 15 minutes expiry)
+  generateVerificationCode() {
+    const firstDigit = Math.floor(Math.random() * 9) + 1;
+    const otherDigits = Math.floor(Math.random() * 10000).toString().padStart(4, "0");
+    const verificationCode = parseInt(`${firstDigit}${otherDigits}`, 10);
 
-  this.verificationCode = verificationCode;
+    this.verificationCode = verificationCode;
+    this.verificationCodeExpire = new Date(Date.now() + 15 * 60 * 1000);
+    return verificationCode;
+  }
 
-  // 15 minutes expiry
-  this.verificationCodeExpire = Date.now() + 15 * 60 * 1000;
+  generateToken() {
+    return jwt.sign({ id: this.id }, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES,
+    });
+  }
 
-  return verificationCode;
-};
+  generatePasswordResetToken() {
+    const resetToken = crypto.randomBytes(20).toString("hex");
+    this.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
+    this.resetPasswordExpire = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    return resetToken;
+  }
 
-userSchema.methods.generateToken = function(){
-  return jwt.sign({id:this._id}, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES,
-  });
-};
+  // API shape kept identical to the MongoDB version; secrets never leave the server
+  toJSON() {
+    const v = this.get();
+    return {
+      _id: v.id,
+      id: v.id,
+      name: v.name,
+      email: v.email,
+      role: v.role,
+      accountVerified: v.accountVerified,
+      avatar: v.avatarUrl ? { url: v.avatarUrl, public_id: v.avatarPublicId } : undefined,
+      ...(v.activeBorrows !== undefined ? { activeBorrows: Number(v.activeBorrows) } : {}),
+      createdAt: v.createdAt,
+      updatedAt: v.updatedAt,
+    };
+  }
+}
 
-userSchema.methods.generatePasswordResetToken = function(){
-  const resetToken = crypto.randomBytes(20).toString("hex");
-
-  this.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
-
-  this.resetPasswordExpire = Date.now() + 10 * 60 * 1000; // 10 minutes expiry  
-
-  return resetToken;
-};
-
-// User Model
-const User = mongoose.model("User", userSchema);
+User.init(
+  {
+    id: { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
+    name: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+      set(value) {
+        this.setDataValue("name", typeof value === "string" ? value.trim() : value);
+      },
+    },
+    email: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      unique: true,
+      validate: { isEmail: { msg: "Please provide a valid email" } },
+      set(value) {
+        this.setDataValue("email", typeof value === "string" ? value.trim().toLowerCase() : value);
+      },
+    },
+    password: { type: DataTypes.STRING(255), allowNull: false },
+    role: {
+      type: DataTypes.ENUM("user", "admin"),
+      allowNull: false,
+      defaultValue: "user",
+      validate: { isIn: { args: [["user", "admin"]], msg: "Invalid role" } },
+    },
+    accountVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    avatarUrl: { type: DataTypes.STRING(500), allowNull: true },
+    avatarPublicId: { type: DataTypes.STRING(255), allowNull: true },
+    resetPasswordToken: { type: DataTypes.STRING(64), allowNull: true },
+    resetPasswordExpire: { type: DataTypes.DATE, allowNull: true },
+    verificationCode: { type: DataTypes.INTEGER, allowNull: true },
+    verificationCodeExpire: { type: DataTypes.DATE, allowNull: true },
+  },
+  {
+    sequelize,
+    modelName: "User",
+    tableName: "users",
+    timestamps: true,
+    // Password is never loaded unless asked for with User.scope("withPassword")
+    defaultScope: { attributes: { exclude: ["password"] } },
+    scopes: { withPassword: { attributes: { include: ["password"] } } },
+    indexes: [{ fields: ["accountVerified", "createdAt"] }, { fields: ["resetPasswordToken"] }],
+  }
+);
 
 export default User;

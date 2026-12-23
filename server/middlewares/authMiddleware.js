@@ -1,8 +1,8 @@
 import jwt from "jsonwebtoken";
 import ErrorHandler from "./errorMiddleware.js";
-import User from "../models/userModel.js"; 
+import { User } from "../models/index.js";
+import { parseId } from "../utils/parseId.js";
 
-// ❌ Removed catchAsyncErrors wrapper here
 export const isAuthenticated = async (req, res, next) => {
   try {
     const token = req.cookies.token;
@@ -11,19 +11,24 @@ export const isAuthenticated = async (req, res, next) => {
       return next(new ErrorHandler("Please login to access this resource", 401));
     }
 
-    // jwt.verify throws an error if invalid, which our catch block will handle
+    // jwt.verify throws if the token is invalid or expired
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    
-    const user = await User.findById(decoded.id);
+
+    // Tokens issued by the MongoDB version carry an ObjectId: treat them as invalid
+    const userId = parseId(decoded.id);
+    if (!userId) {
+      return next(new ErrorHandler("Invalid or expired token", 401));
+    }
+
+    const user = await User.findByPk(userId);
 
     if (!user) {
       return next(new ErrorHandler("User not found", 401));
     }
 
     req.user = user;
-    next(); // Pass the baton to the next function (borrowBook)
+    next();
   } catch (error) {
-    // This ensures any JWT or DB error is passed to our errorMiddleware properly
     return next(new ErrorHandler("Invalid or expired token", 401));
   }
 };

@@ -1,8 +1,8 @@
 import ErrorHandler from '../middlewares/errorMiddleware.js';
-import { Book } from '../models/bookModel.js';
+import { Book, Notification } from '../models/index.js';
 import { v2 as cloudinary } from 'cloudinary';
 import catchAsyncErrors from '../middlewares/catchAsyncErrors.js';
-import { Notification } from "../models/notificationModel.js";
+import { parseId } from '../utils/parseId.js';
 
 // ADD BOOK
 export const addBook = catchAsyncErrors(async (req, res, next) => {
@@ -13,19 +13,22 @@ export const addBook = catchAsyncErrors(async (req, res, next) => {
   }
 
   if (Number(price) <= 0) {
-  return next(new ErrorHandler("Price must be greater than 0", 400));
-}
+    return next(new ErrorHandler("Price must be greater than 0", 400));
+  }
 
-if (Number(quantity) < 0) {
-  return next(new ErrorHandler("Quantity cannot be negative", 400));
-}
+  if (Number(quantity) < 0) {
+    return next(new ErrorHandler("Quantity cannot be negative", 400));
+  }
 
-  const existingBook = await Book.findOne({ title, author });
+  const existingBook = await Book.findOne({
+    where: { title: String(title).trim(), author: String(author).trim() },
+  });
   if (existingBook) {
     return next(new ErrorHandler("Book already exists", 400));
   }
 
-  let coverImage = {};
+  let coverImageUrl = null;
+  let coverImagePublicId = null;
   if (req.files && req.files.coverImage) {
     const file = req.files.coverImage;
     const result = await cloudinary.uploader.upload(file.tempFilePath, {
@@ -33,28 +36,26 @@ if (Number(quantity) < 0) {
       width: 300,
       crop: "scale",
     });
-    coverImage = {
-      url: result.secure_url,
-      public_id: result.public_id,
-    };
+    coverImageUrl = result.secure_url;
+    coverImagePublicId = result.public_id;
   }
 
   const book = await Book.create({
     title,
     author,
     description,
-    price,
-    quantity,
+    price: Number(price),
+    quantity: Number(quantity),
     category,
-    available: quantity > 0,
-    coverImage,
+    coverImageUrl,
+    coverImagePublicId,
   });
 
   await Notification.create({
     message: `New book added: "${book.title}" by ${book.author}`,
     type: "book_added",
     forRole: "all",
-    relatedBook: book._id,
+    relatedBookId: book.id,
   });
 
   res.status(201).json({
@@ -66,7 +67,7 @@ if (Number(quantity) < 0) {
 
 // GET ALL BOOKS
 export const getAllBooks = catchAsyncErrors(async (req, res, next) => {
-  const books = await Book.find().sort({ createdAt: -1 });
+  const books = await Book.findAll({ order: [["createdAt", "DESC"], ["id", "DESC"]] });
 
   res.status(200).json({
     success: true,
@@ -77,17 +78,19 @@ export const getAllBooks = catchAsyncErrors(async (req, res, next) => {
 
 // DELETE BOOK
 export const deleteBook = catchAsyncErrors(async (req, res, next) => {
-  const book = await Book.findById(req.params.id);
+  const id = parseId(req.params.id);
+  const book = id ? await Book.findByPk(id) : null;
 
   if (!book) {
     return next(new ErrorHandler("Book not found", 404));
   }
 
-  if (book.coverImage?.public_id) {
-    await cloudinary.uploader.destroy(book.coverImage.public_id);
+  if (book.coverImagePublicId) {
+    await cloudinary.uploader.destroy(book.coverImagePublicId);
   }
 
-  await book.deleteOne();
+  // Borrow history and notifications keep their rows (bookId is set to NULL)
+  await book.destroy();
 
   await Notification.create({
     message: `Book removed: "${book.title}"`,
@@ -109,8 +112,13 @@ export const addBulkBooks = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Please provide an array of books", 400));
   }
 
-  const insertedBooks = await Book.insertMany(
-    books.map((b) => ({ ...b, available: b.quantity > 0 }))
+  const insertedBooks = await Book.bulkCreate(
+    books.map(({ coverImage, ...b }) => ({
+      ...b,
+      coverImageUrl: coverImage?.url ?? null,
+      coverImagePublicId: coverImage?.public_id ?? null,
+    })),
+    { validate: true, individualHooks: true }
   );
 
   res.status(201).json({

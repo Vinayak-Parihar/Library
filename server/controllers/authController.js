@@ -1,5 +1,6 @@
+import { Op } from "sequelize";
 import ErrorHandler from "../middlewares/errorMiddleware.js";
-import User from "../models/userModel.js";
+import { User } from "../models/index.js";
 import bcrypt from "bcryptjs";
 import { sendVerificationCode } from "../utils/sendVerificationCode.js";
 import catchAsyncErrors from "../middlewares/catchAsyncErrors.js";
@@ -8,31 +9,15 @@ import { sendEmail } from "../utils/sendEmail.js";
 import { generateForgotPasswordEmailTemplate } from "../utils/emailTemplates.js";
 import crypto from "crypto";
 
+const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
+
 // ─── Register ────────────────────────────────────────────────────────────────
 export const register = catchAsyncErrors(async (req, res, next) => {
-  const { name, email, password } = req.body;
+  const { name, password } = req.body;
+  const email = normalizeEmail(req.body.email);
 
   if (!name || !email || !password) {
     return next(new ErrorHandler("Please fill all fields", 400));
-  }
-
-  const isRegistered = await User.findOne({ email, accountVerified: true });
-  if (isRegistered) {
-    return next(new ErrorHandler("User already exists", 400));
-  }
-
-  const registerationAttemptsByUser = await User.find({
-    email,
-    accountVerified: false,
-  });
-
-  if (registerationAttemptsByUser.length >= 5) {
-    return next(
-      new ErrorHandler(
-        "Too many registration attempts. Please try again later.",
-        429
-      )
-    );
   }
 
   if (password.length < 6) {
@@ -41,15 +26,20 @@ export const register = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
+  // email is unique: one row per address, verified or not
+  const existing = await User.findOne({ where: { email } });
+  if (existing && existing.accountVerified) {
+    return next(new ErrorHandler("User already exists", 400));
+  }
+
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  const user = await User.create({
-    name,
-    email,
-    password: hashedPassword,
-  });
+  // A repeated attempt before verification reuses the pending row with a fresh OTP
+  const user = existing || User.build({ email });
+  user.name = name;
+  user.password = hashedPassword;
 
-  const verificationCode = await user.generateVerificationCode();
+  const verificationCode = user.generateVerificationCode();
   await user.save();
 
   // Wrapped in try/catch so a failed email doesn't crash registration
@@ -67,18 +57,16 @@ export const register = catchAsyncErrors(async (req, res, next) => {
 
 // ─── Verify OTP ──────────────────────────────────────────────────────────────
 export const verifyOTP = catchAsyncErrors(async (req, res, next) => {
-  const { email, otp } = req.body;
+  const { otp } = req.body;
+  const email = normalizeEmail(req.body.email);
 
   if (!email || !otp) {
     return next(new ErrorHandler("Please provide email and OTP", 400));
   }
 
-  const userAllEntries = await User.find({
-    email,
-    accountVerified: false,
-  }).sort({ createdAt: -1 });
+  const user = await User.findOne({ where: { email, accountVerified: false } });
 
-  if (userAllEntries.length === 0) {
+  if (!user) {
     return next(
       new ErrorHandler(
         "No registration attempts found for this email",
@@ -87,44 +75,34 @@ export const verifyOTP = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
-  let user = userAllEntries[0];
-
-  if (userAllEntries.length > 1) {
-    await User.deleteMany({
-      email,
-      accountVerified: false,
-      _id: { $ne: user._id },
-    });
-  }
-
   if (
     user.verificationCode !== Number(otp) ||
-    user.verificationCodeExpire < Date.now()
+    !user.verificationCodeExpire ||
+    user.verificationCodeExpire.getTime() < Date.now()
   ) {
     return next(new ErrorHandler("Invalid or expired OTP", 400));
   }
 
   user.accountVerified = true;
-  user.verificationCode = undefined;
-  user.verificationCodeExpire = undefined;
-
-  await user.save({ validateModifiedOnly: true });
+  user.verificationCode = null;
+  user.verificationCodeExpire = null;
+  await user.save();
 
   sendToken(user, 200, "Account verified successfully", res);
 });
 
 // ─── Login ───────────────────────────────────────────────────────────────────
 export const login = catchAsyncErrors(async (req, res, next) => {
-  const { email, password } = req.body;
+  const { password } = req.body;
+  const email = normalizeEmail(req.body.email);
 
   if (!email || !password) {
     return next(new ErrorHandler("Please provide email and password", 400));
   }
 
-  const user = await User.findOne({
-    email,
-    accountVerified: true,
-  }).select("+password");
+  const user = await User.scope("withPassword").findOne({
+    where: { email, accountVerified: true },
+  });
 
   if (!user) {
     return next(
@@ -167,21 +145,19 @@ export const getUserDetails = catchAsyncErrors(async (req, res, next) => {
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
 export const forgotPassword = catchAsyncErrors(async (req, res, next) => {
-  if (!req.body.email) {
+  const email = normalizeEmail(req.body.email);
+  if (!email) {
     return next(new ErrorHandler("Please provide your email", 400));
   }
 
-  const user = await User.findOne({
-    email: req.body.email,
-    accountVerified: true,
-  });
+  const user = await User.findOne({ where: { email, accountVerified: true } });
 
   if (!user) {
     return next(new ErrorHandler("Invalid email", 400));
   }
 
   const resetToken = user.generatePasswordResetToken();
-  await user.save({ validateBeforeSave: false });
+  await user.save();
 
   const resetPasswordUrl = `${process.env.FRONTEND_URL}/password/reset/${resetToken}`;
   const message = generateForgotPasswordEmailTemplate(resetPasswordUrl);
@@ -194,9 +170,9 @@ export const forgotPassword = catchAsyncErrors(async (req, res, next) => {
       message: "Password reset email sent successfully",
     });
   } catch (error) {
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpire = undefined;
-    await user.save({ validateBeforeSave: false });
+    user.resetPasswordToken = null;
+    user.resetPasswordExpire = null;
+    await user.save();
 
     return next(new ErrorHandler(error.message, 500));
   }
@@ -210,9 +186,11 @@ export const resetPassword = catchAsyncErrors(async (req, res, next) => {
     .digest("hex");
 
   const user = await User.findOne({
-    resetPasswordToken,
-    resetPasswordExpire: { $gt: Date.now() },
-    accountVerified: true,
+    where: {
+      resetPasswordToken,
+      resetPasswordExpire: { [Op.gt]: new Date() },
+      accountVerified: true,
+    },
   });
 
   if (!user) {
@@ -221,7 +199,13 @@ export const resetPassword = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
-  if (req.body.password !== req.body.confirmPassword) {
+  const { password, confirmPassword } = req.body;
+
+  if (!password || !confirmPassword) {
+    return next(new ErrorHandler("Please fill all password fields", 400));
+  }
+
+  if (password !== confirmPassword) {
     return next(
       new ErrorHandler(
         "Password and confirm password do not match",
@@ -230,12 +214,7 @@ export const resetPassword = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
-  if (
-    req.body.password.length < 6 ||
-    req.body.password.length > 20 ||
-    req.body.confirmPassword.length < 6 ||
-    req.body.confirmPassword.length > 20
-  ) {
+  if (password.length < 6 || password.length > 20) {
     return next(
       new ErrorHandler(
         "Password must be at least 6 and at most 20 characters long",
@@ -244,11 +223,9 @@ export const resetPassword = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
-  const hashedPassword = await bcrypt.hash(req.body.password, 10);
-  user.password = hashedPassword;
-  user.resetPasswordToken = undefined;
-  user.resetPasswordExpire = undefined;
-
+  user.password = await bcrypt.hash(password, 10);
+  user.resetPasswordToken = null;
+  user.resetPasswordExpire = null;
   await user.save();
 
   sendToken(user, 200, "Password reset successfully", res);
@@ -256,7 +233,7 @@ export const resetPassword = catchAsyncErrors(async (req, res, next) => {
 
 // ─── Update Password ──────────────────────────────────────────────────────────
 export const updatePassword = catchAsyncErrors(async (req, res, next) => {
-  const user = await User.findById(req.user._id).select("+password");
+  const user = await User.scope("withPassword").findByPk(req.user.id);
 
   const { currentPassword, newPassword, confirmNewPassword } = req.body;
 
@@ -290,8 +267,7 @@ export const updatePassword = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
-  const hashedPassword = await bcrypt.hash(newPassword, 10);
-  user.password = hashedPassword;
+  user.password = await bcrypt.hash(newPassword, 10);
   await user.save();
 
   sendToken(user, 200, "Password updated successfully", res);

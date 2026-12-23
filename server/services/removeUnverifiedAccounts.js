@@ -1,5 +1,6 @@
 import cron from 'node-cron';
-import User from '../models/userModel.js';
+import { Op } from 'sequelize';
+import { User } from '../models/index.js';
 
 export const removeUnverifiedAccounts = () => {
   // ⏰ Runs every hour
@@ -7,20 +8,16 @@ export const removeUnverifiedAccounts = () => {
     try {
       console.log("⏰ Running unverified account cleanup job...");
 
-      // ✅ Find unverified accounts older than 24 hours
+      // Unverified accounts older than 24 hours
       const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      const unverifiedUsers = await User.find({
-        verified: false,
-        createdAt: { $lte: twentyFourHoursAgo },
+      const removed = await User.destroy({
+        where: {
+          accountVerified: false,
+          createdAt: { [Op.lte]: twentyFourHoursAgo },
+        },
       });
 
-      // ✅ Remove unverified accounts
-      for (const user of unverifiedUsers) {
-        await User.deleteOne({ _id: user._id });
-        console.log(`✅ Unverified account removed: ${user.email}`);
-      }
-
-      console.log(`✅ Unverified accounts cleaned up: ${unverifiedUsers.length}`);
+      console.log(`✅ Unverified accounts cleaned up: ${removed}`);
     } catch (error) {
       console.error("❌ Error in cron job:", error);
     }
