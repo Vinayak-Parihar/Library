@@ -36,15 +36,15 @@ const userSlice = createSlice({
       state.adding = false;
     },
     addNewAdminRequest: (state) => {
-      state.loading = true;
+      state.adding = true;
     },
     addNewAdminSuccess: (state, action) => {
-      state.loading = false;
-      state.allUsers.push(action.payload);
+      state.adding = false;
+      state.allUsers = state.allUsers.filter((u) => u._id !== action.payload._id);
+      state.allUsers.unshift(action.payload);
     },
-    addNewAdminFailure: (state, action) => {
-      state.loading = false;
-      state.error = action.payload;
+    addNewAdminFailure: (state) => {
+      state.adding = false;
     },
   },
 });
@@ -94,10 +94,7 @@ export const addNewAdmin = (formData) => async (dispatch) => {
     const { data } = await axios.post(
       `${API_BASE}/users/admin`, // matched to your backend router
       formData,
-      { 
-        withCredentials: true,
-        headers: { "Content-Type": "multipart/form-data" } // For avatar uploads
-      }
+      { withCredentials: true } // axios sets the multipart boundary itself
     );
     dispatch(addNewAdminSuccess(data.user));
     toast.success(data.message || "Admin Added!");

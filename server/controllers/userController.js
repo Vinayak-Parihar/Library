@@ -4,7 +4,6 @@ import ErrorHandler from "../middlewares/errorMiddleware.js";
 import { User, Borrow } from "../models/index.js";
 import bcrypt from "bcryptjs";
 import { v2 as cloudinary } from "cloudinary";
-import { sendToken } from "../utils/sendToken.js";
 import { parseStudentFields } from "../utils/studentFields.js";
 
 export const getUsers = catchAsyncErrors(async (req, res, next) => {
@@ -77,55 +76,73 @@ export const addNewUser = catchAsyncErrors(async (req, res, next) => {
   });
 });
 
+const cloudinaryConfigured = () =>
+  Boolean(
+    process.env.CLOUDINARY_CLIENT_NAME &&
+      process.env.CLOUDINARY_CLIENT_API &&
+      process.env.CLOUDINARY_CLIENT_SECRET
+  );
+
+// Admin adds another admin. The photo is optional (it needs Cloudinary), and
+// the creating admin stays logged in as themselves (no sendToken here).
 export const registerNewAdmin = catchAsyncErrors(async (req, res, next) => {
-  if (!req.files || Object.keys(req.files).length === 0) {
-    return next(new ErrorHandler("Profile picture is required", 400));
-  }
-
-  const { avatar } = req.files;
-  const allowedTypes = ["image/jpeg", "image/png", "image/jpg"];
-
-  if (!allowedTypes.includes(avatar.mimetype)) {
-    return next(new ErrorHandler("Only JPEG, PNG and JPG images are allowed", 400));
-  }
-
-  const { name, password } = req.body;
+  const name = String(req.body.name || "").trim();
   const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
 
   if (!name || !email || !password) {
-    return next(new ErrorHandler("Please fill all fields", 400));
+    return next(new ErrorHandler("Name, email and password are required", 400));
   }
-
-  const existingUser = await User.findOne({ where: { email } });
-  if (existingUser) {
-    return next(new ErrorHandler("User with this email already exists", 400));
-  }
-
   if (password.length < 6) {
     return next(new ErrorHandler("Password must be at least 6 characters", 400));
   }
 
-  let cloudinaryResponse;
-  try {
-    cloudinaryResponse = await cloudinary.uploader.upload(avatar.tempFilePath, {
-      folder: "SHELF_SYNC_ADMINS",
-      resource_type: "auto",
-    });
-  } catch (error) {
-    return next(new ErrorHandler(`Cloudinary Error: ${error.message}`, 500));
+  const avatar = req.files?.avatar;
+  const allowedTypes = ["image/jpeg", "image/png", "image/jpg"];
+  if (avatar && !allowedTypes.includes(avatar.mimetype)) {
+    return next(new ErrorHandler("Only JPEG, PNG and JPG images are allowed", 400));
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+  // A pending (unverified) self-registration with this email is taken over
+  const existing = await User.findOne({ where: { email } });
+  if (existing && existing.accountVerified) {
+    return next(new ErrorHandler("User with this email already exists", 400));
+  }
 
-  const admin = await User.create({
+  let photo = null;
+  let photoSkipped = false;
+  if (avatar && cloudinaryConfigured()) {
+    try {
+      const uploaded = await cloudinary.uploader.upload(avatar.tempFilePath, {
+        folder: "SHELF_SYNC_ADMINS",
+        resource_type: "auto",
+      });
+      photo = { avatarUrl: uploaded.secure_url, avatarPublicId: uploaded.public_id };
+    } catch (error) {
+      return next(new ErrorHandler(`Photo upload failed: ${error.message}`, 500));
+    }
+  } else if (avatar) {
+    photoSkipped = true;
+  }
+
+  const admin = existing || User.build({ email });
+  admin.set({
     name,
-    email,
-    password: hashedPassword,
+    password: await bcrypt.hash(password, 10),
     role: "admin",
     accountVerified: true,
-    avatarUrl: cloudinaryResponse.secure_url,
-    avatarPublicId: cloudinaryResponse.public_id,
+    verificationCode: null,
+    verificationCodeExpire: null,
+    avatarUrl: photo?.avatarUrl ?? null,
+    avatarPublicId: photo?.avatarPublicId ?? null,
   });
+  await admin.save();
 
-  sendToken(admin, 201, "Admin registered successfully", res);
+  res.status(201).json({
+    success: true,
+    message: photoSkipped
+      ? "Admin added (photo not saved: image upload is not set up)"
+      : "Admin added successfully",
+    user: { ...admin.toJSON(), activeBorrows: 0 },
+  });
 });

@@ -8,8 +8,7 @@ import placeholder from "../assets/placeholder.jpg"; // Default avatar image
 
 const AddNewAdmin = () => {
   const dispatch = useDispatch();
-  // Ensure 'users' matches the key in your store.js
-  const { loading } = useSelector((state) => state.users || {});
+  const { adding } = useSelector((state) => state.users || {});
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -76,7 +75,7 @@ const AddNewAdmin = () => {
                   <input type="file" className="hidden" onChange={handleImageChange} accept="image/*" />
                 </label>
               </div>
-              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Profile Picture</p>
+              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Profile Picture (optional)</p>
             </div>
 
             {/* Form Fields */}
@@ -103,7 +102,7 @@ const AddNewAdmin = () => {
             <div className="relative group">
                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-orange-500 transition-colors" />
                <input 
-                type="password" placeholder="Password" value={password} 
+                type="password" placeholder="Password (min 6 characters)" value={password} minLength={6}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all"
                 required
@@ -112,10 +111,10 @@ const AddNewAdmin = () => {
 
             <button 
               type="submit" 
-              disabled={loading}
+              disabled={adding}
               className="w-full py-4 bg-black text-white rounded-2xl font-bold uppercase text-xs tracking-[0.2em] hover:bg-orange-600 transition-all shadow-lg shadow-black/10 active:scale-[0.98] disabled:bg-gray-300"
             >
-              {loading ? "Authenticating..." : "Deploy Admin"}
+              {adding ? "Adding..." : "Add Admin"}
             </button>
           </form>
         </div>
