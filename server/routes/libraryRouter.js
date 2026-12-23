@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  publicStatus,
   scan,
   myLibrary,
   getVisits,
@@ -13,6 +14,9 @@ import {
 import { isAuthenticated, isAuthorized } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
+
+// Public (landing page)
+router.get("/status", publicStatus);
 
 // Students
 router.post("/scan", isAuthenticated, scan);

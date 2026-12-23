@@ -58,3 +58,6 @@ export const todayIST = () =>
   new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// Public: opening hours and upcoming holidays, no login needed (landing page)
+export const fetchPublicStatus = () => api.get("/status").then((r) => r.data);

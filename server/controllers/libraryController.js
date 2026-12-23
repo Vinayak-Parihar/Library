@@ -34,6 +34,15 @@ const currentStatus = async (now = new Date()) => {
   return { ...libraryStatus(now, holidays.map((h) => h.toJSON())), schedule: SCHEDULE };
 };
 
+// ─── Public: opening hours for the landing page (no login) ──────────────────
+export const publicStatus = catchAsyncErrors(async (req, res) => {
+  const [status, holidays] = await Promise.all([
+    currentStatus(),
+    LibraryHoliday.findAll({ where: { date: { [Op.gte]: istParts().date } }, order: [["date", "ASC"]], limit: 5 }),
+  ]);
+  res.status(200).json({ success: true, status, holidays });
+});
+
 // ─── Student: scan the door QR ──────────────────────────────────────────────
 export const scan = catchAsyncErrors(async (req, res, next) => {
   if (req.user.role !== "user") {
