@@ -8,6 +8,7 @@ import { sendToken } from "../utils/sendToken.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import { generateForgotPasswordEmailTemplate } from "../utils/emailTemplates.js";
 import crypto from "crypto";
+import { parseStudentFields } from "../utils/studentFields.js";
 
 const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
 
@@ -26,6 +27,9 @@ export const register = catchAsyncErrors(async (req, res, next) => {
     );
   }
 
+  const student = parseStudentFields(req.body);
+  if (student.error) return next(student.error);
+
   // email is unique: one row per address, verified or not
   const existing = await User.findOne({ where: { email } });
   if (existing && existing.accountVerified) {
@@ -38,6 +42,7 @@ export const register = catchAsyncErrors(async (req, res, next) => {
   const user = existing || User.build({ email });
   user.name = name;
   user.password = hashedPassword;
+  user.set(student);
 
   const verificationCode = user.generateVerificationCode();
   await user.save();

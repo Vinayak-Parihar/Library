@@ -5,6 +5,7 @@ import { User, Borrow } from "../models/index.js";
 import bcrypt from "bcryptjs";
 import { v2 as cloudinary } from "cloudinary";
 import { sendToken } from "../utils/sendToken.js";
+import { parseStudentFields } from "../utils/studentFields.js";
 
 export const getUsers = catchAsyncErrors(async (req, res, next) => {
   // One query for all active-borrow counts instead of one per user
@@ -32,6 +33,48 @@ export const getUsers = catchAsyncErrors(async (req, res, next) => {
 export const getAllUsers = catchAsyncErrors(async (req, res, next) => {
   const users = await User.findAll({ where: { accountVerified: true } });
   res.status(200).json({ success: true, count: users.length, users });
+});
+
+// Admin adds a student directly: no OTP, the account is verified at once.
+// The admin's own session is left alone (no sendToken here).
+export const addNewUser = catchAsyncErrors(async (req, res, next) => {
+  const name = String(req.body.name || "").trim();
+  const email = String(req.body.email || "").trim().toLowerCase();
+  const password = String(req.body.password || "");
+
+  if (!name || !email || !password) {
+    return next(new ErrorHandler("Name, email and password are required", 400));
+  }
+  if (password.length < 6) {
+    return next(new ErrorHandler("Password must be at least 6 characters", 400));
+  }
+
+  const student = parseStudentFields(req.body);
+  if (student.error) return next(student.error);
+
+  // A pending (unverified) self-registration with this email is taken over
+  const existing = await User.findOne({ where: { email } });
+  if (existing && existing.accountVerified) {
+    return next(new ErrorHandler("User with this email already exists", 400));
+  }
+
+  const user = existing || User.build({ email });
+  user.set({
+    name,
+    password: await bcrypt.hash(password, 10),
+    role: "user",
+    accountVerified: true,
+    verificationCode: null,
+    verificationCodeExpire: null,
+    ...student,
+  });
+  await user.save();
+
+  res.status(201).json({
+    success: true,
+    message: "User added successfully",
+    user: { ...user.toJSON(), activeBorrows: 0 },
+  });
 });
 
 export const registerNewAdmin = catchAsyncErrors(async (req, res, next) => {

@@ -52,4 +52,25 @@ export const runMigrations = async (sequelize) => {
 
     console.log("✅ books.categoryId migration done");
   }
+
+  // 3. Student profile columns on users (libraryNo, course, className, gender)
+  const userColumns = await qi.describeTable("users");
+  const studentColumns = {
+    libraryNo: DataTypes.STRING(20),
+    course: DataTypes.STRING(30),
+    className: DataTypes.STRING(10),
+    gender: DataTypes.STRING(10),
+  };
+  for (const [name, type] of Object.entries(studentColumns)) {
+    if (!userColumns[name]) {
+      await qi.addColumn("users", name, { type, allowNull: true });
+      console.log(`🔧 Added users.${name}`);
+    }
+  }
+  // The index is created here, not in the model: sync() would try to add it
+  // before this migration has added the column
+  const userIndexes = await qi.showIndex("users");
+  if (!userIndexes.some((i) => i.fields?.some((f) => f.attribute === "libraryNo"))) {
+    await qi.addIndex("users", ["libraryNo"]);
+  }
 };

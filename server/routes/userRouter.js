@@ -2,6 +2,7 @@ import express from "express";
 
 import {
   getUsers,
+  addNewUser,
   registerNewAdmin,
 } from "../controllers/userController.js";
 
@@ -24,6 +25,14 @@ router.get(
   isAuthenticated,
   isAuthorized("admin"),
   getUsers
+);
+
+// 🎓 Add a student (verified, no OTP)
+router.post(
+  "/",
+  isAuthenticated,
+  isAuthorized("admin"),
+  addNewUser
 );
 
 // 👤 Create new admin

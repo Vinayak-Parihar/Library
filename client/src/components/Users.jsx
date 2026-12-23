@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { getUsers } from "../store/slices/userSlice";
-import { Users as UsersIcon, Shield, User, Search, X } from "lucide-react";
+import { Users as UsersIcon, Shield, User, Search, X, UserPlus } from "lucide-react";
+import AddUserPopup from "../popups/AddUserPopup";
 
 const C = {
   bg: "#faf6f0",
@@ -23,6 +24,7 @@ const Users = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [showAddUser, setShowAddUser] = useState(false);
 
   useEffect(() => {
     dispatch(getUsers());
@@ -41,11 +43,11 @@ const Users = () => {
   const getInitials = (name) =>
     name ? name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) : "?";
 
+  const q = searchQuery.trim().toLowerCase();
   const filtered = allUsers.filter(
     (u) =>
-      !searchQuery.trim() ||
-      u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      u.email?.toLowerCase().includes(searchQuery.toLowerCase())
+      !q ||
+      [u.name, u.email, u.libraryNo, u.course, u.className].some((v) => v?.toLowerCase().includes(q))
   );
 
   const admins = allUsers.filter((u) => u.role === "admin").length;
@@ -178,7 +180,7 @@ const Users = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setSearchFocused(true)}
               onBlur={() => setSearchFocused(false)}
-              placeholder="Search users…"
+              placeholder="Search name, email, lib no…"
               style={{
                 flex: 1,
                 background: "transparent",
@@ -199,7 +201,33 @@ const Users = () => {
             )}
           </div>
         </div>
+
+        <button
+          onClick={() => setShowAddUser(true)}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "9px 16px",
+            background: C.orange,
+            color: "#fff",
+            border: "none",
+            borderRadius: 12,
+            fontSize: 10,
+            fontWeight: 800,
+            letterSpacing: "0.15em",
+            textTransform: "uppercase",
+            cursor: "pointer",
+            boxShadow: "0 4px 12px rgba(249,115,22,0.25)",
+            fontFamily: "system-ui, sans-serif",
+          }}
+        >
+          <UserPlus size={14} />
+          Add User
+        </button>
       </div>
+
+      {showAddUser && <AddUserPopup onClose={() => setShowAddUser(false)} />}
 
       {/* ── Table card ── */}
       <div
@@ -218,7 +246,7 @@ const Users = () => {
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ background: C.bgDeep, borderBottom: `1.5px solid ${C.border}` }}>
-                {["#", "User", "Email", "Role", "Joined", "Books", "Status"].map((h) => (
+                {["#", "User", "Lib No", "Email", "Course", "Gender", "Role", "Joined", "Books", "Status"].map((h) => (
                   <th
                     key={h}
                     style={{
@@ -241,7 +269,7 @@ const Users = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} style={{ padding: "60px 0", textAlign: "center" }}>
+                  <td colSpan={10} style={{ padding: "60px 0", textAlign: "center" }}>
                     <div
                       style={{
                         width: 24,
@@ -257,7 +285,7 @@ const Users = () => {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ padding: "60px 0", textAlign: "center" }}>
+                  <td colSpan={10} style={{ padding: "60px 0", textAlign: "center" }}>
                     <div
                       style={{
                         width: 48,
@@ -359,6 +387,11 @@ const Users = () => {
                       </div>
                     </td>
 
+                    {/* Library number */}
+                    <td style={{ padding: "14px 18px", fontSize: 12, fontWeight: 700, color: C.textPrimary, fontFamily: "Georgia, serif", whiteSpace: "nowrap" }}>
+                      {user.libraryNo || <span style={{ color: C.textFaint }}>—</span>}
+                    </td>
+
                     {/* Email */}
                     <td
                       style={{
@@ -369,6 +402,23 @@ const Users = () => {
                       }}
                     >
                       {user.email}
+                    </td>
+
+                    {/* Course + class */}
+                    <td style={{ padding: "14px 18px", fontSize: 11, color: C.textMuted, whiteSpace: "nowrap" }}>
+                      {user.course ? (
+                        <>
+                          <span style={{ color: C.textPrimary, fontWeight: 700 }}>{user.course}</span>
+                          {user.className && <span> · {user.className}</span>}
+                        </>
+                      ) : (
+                        <span style={{ color: C.textFaint }}>—</span>
+                      )}
+                    </td>
+
+                    {/* Gender */}
+                    <td style={{ padding: "14px 18px", fontSize: 11, color: C.textMuted, whiteSpace: "nowrap" }}>
+                      {user.gender || <span style={{ color: C.textFaint }}>—</span>}
                     </td>
 
                     {/* Role */}

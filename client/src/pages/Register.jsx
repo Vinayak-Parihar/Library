@@ -2,13 +2,22 @@ import React, { useState, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useNavigate, Navigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { BookOpen, User, Mail, Lock, ArrowRight, Loader2 } from "lucide-react";
+import { BookOpen, User, Mail, Lock, ArrowRight, Loader2, IdCard } from "lucide-react";
 import { clearMessage, register, resetAuthSlice } from "../store/slices/authSlice";
+import { COURSES, GENDERS, classesFor, LIBRARY_NO_PATTERN } from "../constants/studentFields";
+
+const labelClass = "block text-[10px] uppercase tracking-[0.2em] text-gray-500 font-bold mb-2";
+const selectClass =
+  "w-full bg-white border border-gray-200 rounded-2xl px-4 py-3.5 text-[14px] text-gray-900 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all invalid:text-gray-300";
 
 const Register = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [libraryNo, setLibraryNo] = useState("");
+  const [course, setCourse] = useState("");
+  const [className, setClassName] = useState("");
+  const [gender, setGender] = useState("");
   const hasNavigated = useRef(false);
   const emailRef = useRef("");
 
@@ -20,7 +29,7 @@ const Register = () => {
   const handleRegister = (e) => {
     e.preventDefault();
     if (loading) return;
-    dispatch(register({ name, email, password }));
+    dispatch(register({ name, email, password, libraryNo, course, className, gender }));
   };
 
   useEffect(() => {
@@ -144,6 +153,84 @@ const Register = () => {
                     placeholder="e.g. Riya Sharma"
                     className="w-full bg-white border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-[14px] text-gray-900 placeholder-gray-300 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
                   />
+                </div>
+              </div>
+
+              {/* Library number */}
+              <div>
+                <label className={labelClass}>Library number</label>
+                <div className="relative">
+                  <IdCard className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    required
+                    pattern={LIBRARY_NO_PATTERN}
+                    title="Letters, digits, / and - only (max 20)"
+                    value={libraryNo}
+                    onChange={(e) => setLibraryNo(e.target.value)}
+                    placeholder="e.g. 2481"
+                    className="w-full bg-white border border-gray-200 rounded-2xl pl-11 pr-4 py-3.5 text-[14px] text-gray-900 placeholder-gray-300 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* Course + Class */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Course</label>
+                  <select
+                    required
+                    value={course}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setCourse(next);
+                      if (!classesFor(next).includes(className)) setClassName("");
+                    }}
+                    className={selectClass}
+                  >
+                    <option value="" disabled>Select</option>
+                    {COURSES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Class</label>
+                  <select
+                    required
+                    value={className}
+                    onChange={(e) => setClassName(e.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="" disabled>Select</option>
+                    {classesFor(course).map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              {/* Gender */}
+              <div>
+                <label className={labelClass}>Gender</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {GENDERS.map((g) => (
+                    <label
+                      key={g}
+                      className={`cursor-pointer text-center rounded-2xl border py-3 text-[13px] transition-all ${
+                        gender === g
+                          ? "border-orange-400 bg-orange-50 text-orange-600 font-semibold"
+                          : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="gender"
+                        value={g}
+                        required
+                        checked={gender === g}
+                        onChange={() => setGender(g)}
+                        className="sr-only"
+                      />
+                      {g}
+                    </label>
+                  ))}
                 </div>
               </div>
 
