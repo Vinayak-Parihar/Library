@@ -1,7 +1,7 @@
 import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../database/db.js";
 
-export const NOTIFICATION_TYPES = ["book_added", "book_deleted", "book_borrowed", "book_returned", "overdue", "profile_request"];
+export const NOTIFICATION_TYPES = ["book_added", "book_deleted", "book_borrowed", "book_returned", "overdue", "profile_request", "suggestion"];
 export const NOTIFICATION_ROLES = ["admin", "user", "all"];
 
 export class Notification extends Model {

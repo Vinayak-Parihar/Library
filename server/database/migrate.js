@@ -71,12 +71,12 @@ export const runMigrations = async (sequelize) => {
   // 4. Admin-managed student accounts
   await migrateStudentAccounts(sequelize, qi);
 
-  // 5. Notifications about student change requests need their own type
+  // 5. Newer kinds of notification (change requests, suggestions) need to be allowed
   const { type } = await qi.describeTable("notifications").then((columns) => columns.type);
-  if (!type.includes("profile_request")) {
-    const { NOTIFICATION_TYPES } = await import("../models/notificationModel.js");
+  const { NOTIFICATION_TYPES } = await import("../models/notificationModel.js");
+  if (NOTIFICATION_TYPES.some((name) => !type.includes(`'${name}'`))) {
     await qi.changeColumn("notifications", "type", { type: DataTypes.ENUM(...NOTIFICATION_TYPES), allowNull: false });
-    console.log("🔧 notifications can now report change requests");
+    console.log("🔧 Updated the kinds of notification");
   }
 
   // 6. Decided change requests keep the values they replaced

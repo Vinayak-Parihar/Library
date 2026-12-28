@@ -5,6 +5,8 @@ import Sidebar from "../layout/SideBar";
 import UserDashboard from '../components/UserDashboard';
 import AdminDashboard from '../components/AdminDashBoard';
 import ComingSoon from '../components/ComingSoon';
+import Suggestions from '../components/Suggestions';
+import SuggestionInbox from '../components/SuggestionInbox';
 import BookManagement from '../components/BookManagement';
 import Catalog from '../components/Catalog';
 import Users from '../components/Users';
@@ -81,6 +83,8 @@ const Home = () => {
             switch (selectedComponent) {
               case "dashboard":
                 return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} onOpenVisits={() => selectFromSidebar("visits")} />;
+              case "suggestions":
+                return user?.role === "admin" ? <SuggestionInbox /> : <Suggestions />;
               case "books":
                 return <BookManagement />;
               case "catalog":

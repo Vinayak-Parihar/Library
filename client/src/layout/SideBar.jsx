@@ -5,13 +5,12 @@ import { toast } from "react-hot-toast";
 import { RiAdminFill } from "react-icons/ri";
 import {
   LayoutDashboard, Book, Library, Users,
-  X, BookOpenCheck, Layers, ChevronLeft, ChevronRight, Tags, DoorOpen, ScanLine, ClipboardCheck
+  X, BookOpenCheck, Layers, ChevronLeft, ChevronRight, Tags, DoorOpen, ScanLine, ClipboardCheck, Lightbulb
 } from "lucide-react";
 import { toggleAddNewAdminPopup } from "../store/slices/popUpSlice";
 import AddNewAdmin from "../popups/AddNewAdmin";
 import { Sparkles } from "lucide-react";
 import { CollegeLogo } from "../components/Brand";
-import SidebarClock from "../components/SidebarClock";
 import { COLLEGE_SHORT_NAME } from "../constants/college";
 
 // Collapsing applies from this width up. On phones the sidebar is a full-width drawer
@@ -255,6 +254,7 @@ const SideBar = ({
               <NavItem name="categories" icon={Tags} label="Categories" />
               <NavItem name="users" icon={Users} label="User Base" />
               <NavItem name="requests" icon={ClipboardCheck} label="Change Requests" />
+              <NavItem name="suggestions" icon={Lightbulb} label="Suggestions" />
 
               <div style={{ marginTop: 8 }}>
                 <button
@@ -304,15 +304,11 @@ const SideBar = ({
             <>
               <SectionLabel label="Personal" />
               <NavItem name="my borrowed books" icon={BookOpenCheck} label="My Records" />
+              <NavItem name="suggestions" icon={Lightbulb} label="Suggestions" />
             </>
           )}
 
         </nav>
-
-        {/* ── Date and time ── */}
-        <div style={{ padding: collapsed ? "12px 4px" : "14px 16px 16px", borderTop: `1px solid ${C.border}`, flexShrink: 0 }}>
-          <SidebarClock compact={collapsed} />
-        </div>
 
       </aside>
 

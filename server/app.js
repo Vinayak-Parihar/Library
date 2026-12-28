@@ -18,6 +18,7 @@ import aiRoutes from "./routes/aiRoutes.js";
 import notificationRouter from "./routes/notificationRouter.js";
 import categoryRouter from "./routes/categoryRouter.js";
 import libraryRouter from "./routes/libraryRouter.js";
+import suggestionRouter from "./routes/suggestionRouter.js";
 
 import { notifyUsers } from "./services/notifyUsers.js";
 
@@ -154,6 +155,7 @@ app.use("/api/ai", aiRoutes);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/library", libraryRouter);
+app.use("/api/suggestions", suggestionRouter);
 
 notifyUsers();
 

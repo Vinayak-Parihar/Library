@@ -15,6 +15,7 @@ A full-stack Library Management System built with React, Node.js/Express and MyS
 - ✅ **User Authentication** — Secure login using JWT (JSON Web Token); there is no public sign-up
 - ✅ **Admin-Managed Students** — Create one by one or import from Excel / CSV; students set their own password from an emailed link
 - ✅ **Change Requests** — Students edit their own details (not the Library Number); nothing changes until an Admin approves
+- ✅ **Suggestions** — Students ask for new features, changes or fixes; the Admin reads them and marks them done
 - ✅ **Role-Based Authorization** — Admin & Member access levels
 - ✅ **Forgot & Reset Password** — Single-use links that expire in 10 minutes
 - ✅ **CRUD Operations** — Add, Delete, and Fetch Books with MySQL
@@ -236,6 +237,15 @@ Admins manage categories from the **Categories** page in the sidebar. Nine defau
 | GET | `/profile-requests?status=pending&page=1&limit=10&search=` | One page of change requests: `pending` (default), `approved` or `rejected`; 5, 10, 25, 50 or 100 per page |
 | GET | `/profile-requests/counts` | How many requests are in each state |
 | POST | `/profile-requests/:id/approve`, `/reject` | Save the change, or refuse it with an optional reason |
+
+### Suggestions (`/api/suggestions`)
+
+| Method | Endpoint | What it does |
+|--------|----------|--------------|
+| POST | `/` | Student: send a suggestion (5 a day) |
+| GET | `/mine` | Your own suggestions |
+| GET | `/?status=new&page=1&limit=10&search=` | Admin: one page of all suggestions |
+| PATCH | `/:id` | Admin: mark `new`, `seen` or `done` |
 
 All of these need a logged-in Admin. Students cannot be deleted, only deactivated, so borrow and visit history is kept.
 

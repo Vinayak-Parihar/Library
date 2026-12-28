@@ -217,7 +217,7 @@ const PAGE_SIZES = [5, 10, 25, 50, 100];
 const PAGE_SIZE_KEY = "requestsPerPage";
 const PAGE_BUTTON = "h-9 px-3 flex items-center gap-1 rounded-lg border border-[#e8ddd0] bg-white text-xs font-bold text-[#2d1f0e] hover:border-orange-400 disabled:opacity-40 disabled:hover:border-[#e8ddd0]";
 
-const Pagination = ({ page, limit, total, onPage, onLimit }) => {
+export const Pagination = ({ page, limit, total, onPage, onLimit }) => {
   const [wanted, setWanted] = useState("");
   const pages = Math.max(Math.ceil(total / limit), 1);
 

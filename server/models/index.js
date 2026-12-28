@@ -7,6 +7,7 @@ import { Category } from "./categoryModel.js";
 import { LibraryVisit, LibraryHoliday, AppSetting } from "./libraryModels.js";
 import { ImportBatch } from "./importBatchModel.js";
 import { ProfileRequest } from "./profileRequestModel.js";
+import { Suggestion } from "./suggestionModel.js";
 
 User.hasMany(Borrow, { foreignKey: "userId", as: "borrows", onDelete: "CASCADE" });
 Borrow.belongsTo(User, { foreignKey: "userId", as: "user", onDelete: "CASCADE" });
@@ -29,7 +30,10 @@ ImportBatch.belongsTo(User, { foreignKey: "adminId", as: "admin", onDelete: "SET
 User.hasMany(ProfileRequest, { foreignKey: "userId", as: "profileRequests", onDelete: "CASCADE" });
 ProfileRequest.belongsTo(User, { foreignKey: "userId", as: "user", onDelete: "CASCADE" });
 
+User.hasMany(Suggestion, { foreignKey: "userId", as: "suggestions", onDelete: "CASCADE" });
+Suggestion.belongsTo(User, { foreignKey: "userId", as: "user", onDelete: "CASCADE" });
+
 // Include this wherever a book is returned so `book.category` is the category name
 export const categoryInclude = { model: Category, as: "category", attributes: ["id", "name"] };
 
-export { User, Book, Borrow, Notification, Category, LibraryVisit, LibraryHoliday, AppSetting, ImportBatch, ProfileRequest };
+export { User, Book, Borrow, Notification, Category, LibraryVisit, LibraryHoliday, AppSetting, ImportBatch, ProfileRequest, Suggestion };

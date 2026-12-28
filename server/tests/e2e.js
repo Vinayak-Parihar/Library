@@ -674,6 +674,7 @@ const run = async () => {
     ["GET", "/api/library/qr"], ["POST", "/api/library/qr/rotate"],
     ["POST", "/api/library/holidays"], ["DELETE", "/api/library/holidays/1"], ["PUT", "/api/library/hours"],
     ["POST", "/api/library/close"], ["DELETE", "/api/library/close"],
+    ["GET", "/api/suggestions"], ["PATCH", "/api/suggestions/1"],
   ];
   await check(`a student gets 403 on all ${adminApis.length} admin APIs; a visitor gets 401`, async () => {
     for (const [method, url] of adminApis) {
@@ -810,6 +811,37 @@ const run = async () => {
     await sql("DELETE FROM library_visits");
     await sql("DELETE FROM users WHERE libraryNo LIKE 'R-%'");
     expect(await admin("PUT", "/api/library/hours", { schedule: original }), 200);
+  });
+  await check("students send suggestions; the Admin reads them and marks them done", async () => {
+    const send = (as, body) => as("POST", "/api/suggestions", body);
+    const good = { type: "feature", message: "Please add a quiet study room <b>100%</b>" };
+    expect(await send(guest, good), 401);
+    expect(await send(admin, good), 403);
+    expect(await send(studentA, { ...good, type: "nonsense" }), 400, /about/);
+    expect(await send(studentA, { ...good, message: "  short  " }), 400, /characters/);
+    expect(await send(studentA, good), 201, /sent/);
+
+    const mine = expect(await studentA("GET", "/api/suggestions/mine"), 200).suggestions;
+    assert.equal(mine.length, 1);
+    assert.equal(mine[0].status, "new");
+    assert.equal(mine[0].student, undefined);
+
+    const inbox = expect(await admin("GET", "/api/suggestions?status=new&search=quiet%20100%25"), 200);
+    assert.equal(inbox.total, 1);
+    assert.equal(inbox.counts.new, 1);
+    assert.equal(inbox.suggestions[0].student.libraryNo, "5001");
+    assert.equal(expect(await admin("GET", "/api/suggestions?search=%25zzz"), 200).total, 0);
+    const notes = await sql("SELECT forRole FROM notifications WHERE type = 'suggestion'");
+    assert.deepEqual(notes.map((n) => n.forRole), ["admin"]);
+
+    expect(await admin("PATCH", `/api/suggestions/${mine[0].id}`, { status: "gone" }), 400);
+    expect(await admin("PATCH", "/api/suggestions/999999", { status: "done" }), 404);
+    expect(await studentA("PATCH", `/api/suggestions/${mine[0].id}`, { status: "done" }), 403);
+    expect(await admin("PATCH", `/api/suggestions/${mine[0].id}`, { status: "done" }), 200);
+    assert.equal(expect(await studentA("GET", "/api/suggestions/mine"), 200).suggestions[0].status, "done");
+
+    for (let n = 2; n <= 5; n++) expect(await send(studentA, good), 201);
+    expect(await send(studentA, good), 429, /a day/);
   });
   await check("Add New Admin and the create-admin command still work", async () => {
     expect(
