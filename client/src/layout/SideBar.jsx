@@ -244,6 +244,7 @@ const SideBar = ({
           <SectionLabel label="Core" />
           <NavItem name="dashboard" icon={LayoutDashboard} label="Dashboard" />
           {user?.role === "user" && <NavItem name="library" icon={ScanLine} label="Library Check-in" />}
+          {user?.role === "admin" && <NavItem name="visits" icon={DoorOpen} label="Library Visits" />}
           <NavItem name="books" icon={Book} label="Catalog" />
           <NavItem name="ai" icon={Sparkles} label="AI Picks" />
 
@@ -254,7 +255,6 @@ const SideBar = ({
               <NavItem name="categories" icon={Tags} label="Categories" />
               <NavItem name="users" icon={Users} label="User Base" />
               <NavItem name="requests" icon={ClipboardCheck} label="Change Requests" />
-              <NavItem name="visits" icon={DoorOpen} label="Library Visits" />
 
               <div style={{ marginTop: 8 }}>
                 <button

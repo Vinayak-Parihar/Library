@@ -1,8 +1,8 @@
 // Admin: close the library early today (checks everyone out), or reopen it
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { DoorClosed, DoorOpen } from "lucide-react";
-import { closeLibrary, errorMessage, fetchVisits, reopenLibrary, to12h } from "../api/library";
+import { closeLibrary, errorMessage, reopenLibrary, to12h } from "../api/library";
 
 const BUTTON = "inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl text-[12px] font-bold disabled:cursor-not-allowed";
 
@@ -35,28 +35,10 @@ const ConfirmClose = ({ inside, busy, onCancel, onConfirm }) => {
   );
 };
 
-const CloseLibraryButton = () => {
-  const [library, setLibrary] = useState(null); // { status, inside }
+// `data` is today's visits answer; `reload` fetches it again and resolves to it, or null
+const CloseLibraryButton = ({ data, reload }) => {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(
-    () =>
-      fetchVisits()
-        .then((data) => {
-          setLibrary({ status: data.status, inside: data.summary.insideNow });
-          return true;
-        })
-        .catch((e) => {
-          toast.error(errorMessage(e, "Could not check whether the library is open"));
-          return false;
-        }),
-    []
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const run = async (action) => {
     setBusy(true);
@@ -65,7 +47,7 @@ const CloseLibraryButton = () => {
     } catch (e) {
       toast.error(errorMessage(e, "That did not work. Please try again."));
     }
-    await load();
+    await reload();
     setBusy(false);
     setConfirming(false);
   };
@@ -73,12 +55,13 @@ const CloseLibraryButton = () => {
   // Fresh numbers before asking, the dashboard may have been open for hours
   const ask = async () => {
     setBusy(true);
-    if (await load()) setConfirming(true);
+    if (await reload()) setConfirming(true);
     setBusy(false);
   };
 
-  if (!library) return null;
-  const { status, inside } = library;
+  if (!data) return null;
+  const { status } = data;
+  const inside = data.summary.insideNow;
   const { closedEarly, over } = status;
   const note = over
     ? status.holiday ? `Holiday: ${status.holiday.reason}` : "Closed for today"

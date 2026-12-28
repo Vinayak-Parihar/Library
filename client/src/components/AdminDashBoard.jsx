@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Pie } from "react-chartjs-2";
+import toast from "react-hot-toast";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement,
   Title, Tooltip, Legend, LineElement, PointElement, ArcElement,
@@ -14,6 +15,8 @@ import {
 import { COLLEGE_NAME } from "../constants/college";
 import { fetchProfileRequestCounts } from "../api/students";
 import CloseLibraryButton from "./CloseLibraryButton";
+import LibraryToday from "./LibraryToday";
+import { errorMessage, fetchVisits } from "../api/library";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, LineElement, PointElement, ArcElement);
 
@@ -39,7 +42,7 @@ const REQUEST_BOXES = [
   { status: "rejected", label: "Rejected Requests", Icon: XCircle,      color: "#dc2626", tint: "#fef2f2" },
 ];
 
-const AdminDashboard = ({ onOpenRequests }) => {
+const AdminDashboard = ({ onOpenRequests, onOpenVisits }) => {
   const dispatch = useDispatch();
   const { allUsers = [] } = useSelector((state) => state.users);
   const { books = [] } = useSelector((state) => state.books);
@@ -52,6 +55,28 @@ const AdminDashboard = ({ onOpenRequests }) => {
       .then((data) => setRequestCounts(data.counts))
       .catch(() => {}); // the boxes keep showing a dash
   }, []);
+
+  // Today's visits, for the button at the top and the "Library today" section
+  const [today, setToday] = useState(null);
+  const loadToday = useCallback(
+    () =>
+      fetchVisits()
+        .then((data) => {
+          setToday(data);
+          return data;
+        })
+        .catch((e) => {
+          toast.error(errorMessage(e, "Could not load today's library visits"), { id: "library-today" });
+          return null;
+        }),
+    []
+  );
+
+  useEffect(() => {
+    loadToday();
+    const timer = setInterval(loadToday, 30000); // students come and go while this is open
+    return () => clearInterval(timer);
+  }, [loadToday]);
 
   useEffect(() => {
     dispatch(fetchAllBorrows());
@@ -161,7 +186,7 @@ const AdminDashboard = ({ onOpenRequests }) => {
           </p>
         </div>
 
-        <CloseLibraryButton />
+        <CloseLibraryButton data={today} reload={loadToday} />
       </div>
 
       {/* ── Stat cards: one row on wide screens, fewer columns as the screen narrows ── */}
@@ -193,6 +218,8 @@ const AdminDashboard = ({ onOpenRequests }) => {
           );
         })}
       </div>
+
+      <LibraryToday data={today} reload={loadToday} onOpenVisits={onOpenVisits} />
 
       {/* ── Main content row ── */}
       {/* Stacked on phones; the chart drops to its own line until there is room for three */}

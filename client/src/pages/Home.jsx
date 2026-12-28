@@ -69,7 +69,7 @@ const Home = () => {
           {(() => {
             switch (selectedComponent) {
               case "dashboard":
-                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} />;
+                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} onOpenVisits={() => selectFromSidebar("visits")} />;
               case "books":
                 return <BookManagement />;
               case "catalog":
@@ -89,7 +89,7 @@ const Home = () => {
               case "ai":
                 return <AIRecommendations />;
               default:
-                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} />;
+                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} onOpenVisits={() => selectFromSidebar("visits")} />;
             }
           })()}
         </div>
