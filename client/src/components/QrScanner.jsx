@@ -2,6 +2,54 @@ import React, { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { CameraOff } from "lucide-react";
 
+// The corners close in, then breathe, while a line sweeps down and up. Its glow trails
+// behind, so there is one above the line (going down) and one below (going up).
+// Only transform and opacity move: they stay smooth while frames are being decoded.
+const ANIMATION = `
+  @keyframes qr-enter { from { transform: scale(1.25); opacity: 0 } to { transform: none; opacity: 1 } }
+  @keyframes qr-breathe { 50% { transform: scale(1.04) } }
+  @keyframes qr-sweep { 0%, 100% { transform: translateY(4%) } 50% { transform: translateY(96%) } }
+  @keyframes qr-trail-down { 0%, 50%, 100% { opacity: 0 } 12%, 38% { opacity: 1 } }
+  @keyframes qr-trail-up { 0%, 50%, 100% { opacity: 0 } 62%, 88% { opacity: 1 } }
+  .qr-enter { animation: qr-enter 0.45s ease-out both }
+  .qr-breathe { animation: qr-breathe 1.8s ease-in-out 0.45s infinite }
+  .qr-sweep { animation: qr-sweep 2.8s ease-in-out infinite }
+  .qr-trail-down { opacity: 0; animation: qr-trail-down 2.8s linear infinite }
+  .qr-trail-up { opacity: 0; animation: qr-trail-up 2.8s linear infinite }
+  @media (prefers-reduced-motion: reduce) {
+    .qr-enter, .qr-breathe, .qr-trail-down, .qr-trail-up { animation: none }
+    .qr-sweep { animation: none; transform: translateY(50%) }
+  }
+`;
+
+const CORNERS = [
+  "top-0 left-0 border-t-[5px] border-l-[5px] rounded-tl-3xl",
+  "top-0 right-0 border-t-[5px] border-r-[5px] rounded-tr-3xl",
+  "bottom-0 left-0 border-b-[5px] border-l-[5px] rounded-bl-3xl",
+  "bottom-0 right-0 border-b-[5px] border-r-[5px] rounded-br-3xl",
+];
+
+// The aiming frame drawn over the camera picture
+const Viewfinder = () => (
+  <div className="qr-enter relative w-[70%] aspect-square" aria-hidden="true">
+    <style>{ANIMATION}</style>
+    {/* Dims everything outside the frame */}
+    <div className="absolute inset-0 rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]" />
+    <div className="absolute inset-0 overflow-hidden rounded-3xl">
+      <div className="qr-sweep absolute inset-0">
+        <div className="qr-trail-down absolute inset-x-3 bottom-full h-1/4 bg-gradient-to-t from-orange-500/60 to-transparent" />
+        <div className="absolute inset-x-1 top-0 -translate-y-1/2 h-1 rounded-full bg-orange-500 shadow-[0_0_12px_2px_rgba(249,115,22,0.8)]" />
+        <div className="qr-trail-up absolute inset-x-3 top-0 h-1/4 bg-gradient-to-b from-orange-500/60 to-transparent" />
+      </div>
+    </div>
+    <div className="qr-breathe absolute inset-0">
+      {CORNERS.map((corner) => (
+        <span key={corner} className={`absolute w-1/4 h-1/4 border-orange-500 ${corner}`} />
+      ))}
+    </div>
+  </div>
+);
+
 // Camera view that reads the first QR code it sees and passes its text to onResult.
 // Browsers allow the camera only on HTTPS (or localhost); the caller checks canUseCamera().
 const QrScanner = ({ onResult }) => {
@@ -73,7 +121,7 @@ const QrScanner = ({ onResult }) => {
       ) : (
         <>
           <video ref={videoRef} playsInline muted className="absolute inset-0 w-full h-full object-cover" />
-          <div className="relative w-3/5 aspect-square rounded-2xl border-4 border-orange-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+          <Viewfinder />
         </>
       )}
       <canvas ref={canvasRef} className="hidden" />
