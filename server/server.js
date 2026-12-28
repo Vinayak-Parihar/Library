@@ -28,6 +28,10 @@ const main = async () => {
   const { startLibraryAutoCheckout } = await import("./services/libraryAttendance.js");
   startLibraryAutoCheckout();
 
+  // Send queued "create your password" emails a few at a time
+  const { startInviteQueue } = await import("./services/inviteQueue.js");
+  startInviteQueue();
+
   // Verify Gmail SMTP
   verifyEmailConnection();
 

@@ -9,6 +9,17 @@ Target address: **https://pcmcs.in**
 
 ---
 
+## Before updating a site that is already live
+
+The version with admin-created student accounts changes the `users` table on its first start.
+It adds columns and a unique index on the Library Number. It does not delete any rows.
+
+1. **Back up the database first:** hPanel → Databases → **phpMyAdmin** → select the database → **Export**.
+2. Set the `SMTP_*` variables below. Without email, new students cannot get a password.
+3. Deploy, then check the runtime log for `✅ MySQL Connected Successfully`.
+4. If the log warns that some Library Numbers are used by more than one account, correct them in
+   **User Base**. The unique index is added on the next start.
+
 ## 1. Create the MySQL database
 
 hPanel → **Websites** → (any site on the plan) → **Databases → MySQL Databases**:
@@ -56,9 +67,13 @@ Hostinger pre-fills the keys from `.env.example`. Fill in:
 | `BOOTSTRAP_ADMIN_EMAIL` | the first admin's email (first deploy only) |
 | `BOOTSTRAP_ADMIN_PASSWORD` | at least 8 characters (first deploy only) |
 | `BOOTSTRAP_ADMIN_NAME` | e.g. `Library Admin` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, `SMTP_PASSWORD` | **required**: password setup and reset emails |
 
-Optional: `SMTP_*` (OTP and password-reset emails; without them they only appear in the runtime
-log), `CLOUDINARY_*` (book covers, admin photos), `GROQ_API_KEY` (AI picks).
+Optional: `APP_URL` (address used in emailed links), `INVITE_DAILY_LIMIT` (setup emails per 24
+hours, default 400; keep it below your email provider's limit), `CLOUDINARY_*` (book covers,
+admin photos), `GROQ_API_KEY` (AI picks).
+
+In production nothing is sent, and no link is written to the log, until SMTP is set.
 
 If the database password contains `@ : / ? #`, URL-encode it in `DATABASE_URL`, or use the
 `DB_*` variables instead.
@@ -84,7 +99,9 @@ Website dashboard → **Connect domain** → `pcmcs.in`.
 
 - Sign in as admin → **Library Visits** → download/print the door QR **from https://pcmcs.in**
   (the QR contains the address the page was opened from).
-- Add holidays, create or import students.
+- Add holidays, then create or import students (**User Base** → **Add Student** / **Import**).
+- Create one test student with your own email first, and check that the setup link arrives and works.
+- After an import, click **Send invites**. Emails go out a few at a time, up to the daily limit.
 - The in-app QR scanner works now (HTTPS).
 
 ## Moving existing local data (optional)
@@ -101,8 +118,8 @@ data and test accounts before importing if they are not wanted.
 
 ## Notes and limits
 
-- **Background jobs** (auto check-out every minute, due-date reminders, unverified-account
-  cleanup) run inside the Node process with `node-cron`. Hostinger stops them while the app is
+- **Background jobs** (auto check-out every minute, due-date reminders, setup-email queue)
+  run inside the Node process with `node-cron`. Hostinger stops them while the app is
   redeploying or restarting. Library visits stay correct anyway: open visits are closed at the
   right closing time on start-up and whenever visits are read.
 - Requests time out after 120 seconds; inbound WebSockets are not available (the app does not use them).

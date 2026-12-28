@@ -89,7 +89,7 @@ const ForgotPassword = () => {
               {[
                 ["< 1min", "Recovery time"],
                 ["Secure", "Encrypted link"],
-                ["24hr", "Link validity"],
+                ["10min", "Link validity"],
               ].map(([v, l]) => (
                 <div key={l}>
                   <div className="text-[22px] text-white font-normal">{v}</div>
@@ -138,9 +138,9 @@ const ForgotPassword = () => {
                     Check your<br />inbox
                   </h1>
                   <p className="text-gray-400 text-[13px] leading-relaxed">
-                    We've sent a recovery link to{" "}
-                    <span className="text-gray-700 font-semibold">{email}</span>.
-                    It expires in 24 hours.
+                    If an account exists for{" "}
+                    <span className="text-gray-700 font-semibold">{email}</span>,
+                    we've sent a recovery link. It expires in 10 minutes.
                   </p>
                 </div>
 

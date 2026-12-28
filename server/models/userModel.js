@@ -3,21 +3,12 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { sequelize } from "../database/db.js";
 
+export const SETUP_LINK_HOURS = 72;
+
 class User extends Model {
   // Mongo-era alias so existing code and the client can keep using _id
   get _id() {
     return this.id;
-  }
-
-  // OTP generate method (5 digits, 15 minutes expiry)
-  generateVerificationCode() {
-    const firstDigit = Math.floor(Math.random() * 9) + 1;
-    const otherDigits = Math.floor(Math.random() * 10000).toString().padStart(4, "0");
-    const verificationCode = parseInt(`${firstDigit}${otherDigits}`, 10);
-
-    this.verificationCode = verificationCode;
-    this.verificationCodeExpire = new Date(Date.now() + 15 * 60 * 1000);
-    return verificationCode;
   }
 
   generateToken() {
@@ -31,6 +22,14 @@ class User extends Model {
     this.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
     this.resetPasswordExpire = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
     return resetToken;
+  }
+
+  // Link for a new student to create a first password (72 hours, single use)
+  generatePasswordSetupToken() {
+    const setupToken = crypto.randomBytes(20).toString("hex");
+    this.setupToken = crypto.createHash("sha256").update(setupToken).digest("hex");
+    this.setupTokenExpire = new Date(Date.now() + SETUP_LINK_HOURS * 60 * 60 * 1000);
+    return setupToken;
   }
 
   // API shape kept identical to the MongoDB version; secrets never leave the server
@@ -48,9 +47,28 @@ class User extends Model {
       className: v.className ?? null,
       gender: v.gender ?? null,
       avatar: v.avatarUrl ? { url: v.avatarUrl, public_id: v.avatarPublicId } : undefined,
+      // Only when loaded: borrow and visit lists select a few columns
+      ...(v.isActive !== undefined ? { isActive: Boolean(v.isActive) } : {}),
+      ...(v.passwordSetAt !== undefined ? { passwordSet: Boolean(v.passwordSetAt) } : {}),
       ...(v.activeBorrows !== undefined ? { activeBorrows: Number(v.activeBorrows) } : {}),
       createdAt: v.createdAt,
       updatedAt: v.updatedAt,
+    };
+  }
+
+  // Full student profile, for Admin-only student management responses.
+  // Date of birth, blood group, mobile and address are not in toJSON().
+  adminJSON() {
+    const v = this.get();
+    return {
+      ...this.toJSON(),
+      dob: v.dob ?? null,
+      bloodGroup: v.bloodGroup ?? null,
+      mobile: v.mobile ?? null,
+      address: v.address ?? null,
+      inviteQueuedAt: v.inviteQueuedAt ?? null,
+      inviteSentAt: v.inviteSentAt ?? null,
+      inviteError: v.inviteError ?? null,
     };
   }
 }
@@ -74,7 +92,8 @@ User.init(
         this.setDataValue("email", typeof value === "string" ? value.trim().toLowerCase() : value);
       },
     },
-    password: { type: DataTypes.STRING(255), allowNull: false },
+    // NULL until an admin-created student sets a password from the emailed link
+    password: { type: DataTypes.STRING(255), allowNull: true },
     role: {
       type: DataTypes.ENUM("user", "admin"),
       allowNull: false,
@@ -91,8 +110,22 @@ User.init(
     avatarPublicId: { type: DataTypes.STRING(255), allowNull: true },
     resetPasswordToken: { type: DataTypes.STRING(64), allowNull: true },
     resetPasswordExpire: { type: DataTypes.DATE, allowNull: true },
+    // Left over from the old OTP sign-up; no longer written
     verificationCode: { type: DataTypes.INTEGER, allowNull: true },
     verificationCodeExpire: { type: DataTypes.DATE, allowNull: true },
+    // Admin-managed student accounts. Indexes on these columns (and the unique
+    // libraryNo index) are created in database/migrate.js, not here.
+    dob: { type: DataTypes.DATEONLY, allowNull: true },
+    bloodGroup: { type: DataTypes.STRING(5), allowNull: true },
+    mobile: { type: DataTypes.STRING(15), allowNull: true },
+    address: { type: DataTypes.STRING(500), allowNull: true },
+    isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    passwordSetAt: { type: DataTypes.DATE, allowNull: true },
+    setupToken: { type: DataTypes.STRING(64), allowNull: true },
+    setupTokenExpire: { type: DataTypes.DATE, allowNull: true },
+    inviteQueuedAt: { type: DataTypes.DATE, allowNull: true },
+    inviteSentAt: { type: DataTypes.DATE, allowNull: true },
+    inviteError: { type: DataTypes.STRING(255), allowNull: true },
   },
   {
     sequelize,

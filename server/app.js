@@ -20,7 +20,6 @@ import categoryRouter from "./routes/categoryRouter.js";
 import libraryRouter from "./routes/libraryRouter.js";
 
 import { notifyUsers } from "./services/notifyUsers.js";
-import { removeUnverifiedAccounts } from "./services/removeUnverifiedAccounts.js";
 
 export const app = express();
 
@@ -78,7 +77,7 @@ app.use(
 
     credentials: true,
 
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 
     allowedHeaders: [
       "Content-Type",
@@ -134,6 +133,9 @@ app.use(
     useTempFiles: true,
     // System temp folder: always writable, and outside the deployed build folder
     tempFileDir: path.join(os.tmpdir(), "pcmcs-uploads"),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    abortOnLimit: true,
+    responseOnLimit: JSON.stringify({ success: false, message: "The file is too large (10 MB at most)" }),
   })
 );
 
@@ -154,7 +156,6 @@ app.use("/api/categories", categoryRouter);
 app.use("/api/library", libraryRouter);
 
 notifyUsers();
-removeUnverifiedAccounts();
 
 // Production: serve the built React app (client/dist) from this same server, so the
 // site and /api share one origin. Any non-API GET falls back to index.html for the router.

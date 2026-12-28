@@ -59,7 +59,7 @@ const RULES = [
 ];
 
 const FAQS = [
-  { q: "How do I get an account?", a: "Click Register and fill in your name, library number, course, class and email. You will get an OTP to verify your email. The library can also create your account for you." },
+  { q: "How do I get an account?", a: "The library creates your account. Ask at the library counter. You will then get an email with a link to set your own password." },
   { q: "What if I forget to check out?", a: "You are checked out automatically when the library closes. Please still scan when you leave so your time is recorded correctly." },
   { q: "Where can I see my due dates and fines?", a: "Sign in and open My Records. It lists the books you have, their due dates and any fine." },
   { q: "I lost my ID card or a book. What now?", a: "Tell the library staff at the counter. A duplicate ID card costs ₹50, and a lost book is charged at 1.5 times its price." },
@@ -210,7 +210,6 @@ const LandingPage = () => {
           </nav>
           <div className="hidden md:flex items-center gap-2">
             <Link to="/login" className="text-[12px] font-semibold text-[#2d1f0e] px-4 py-2 rounded-full hover:bg-[#f0e6d8]">Sign in</Link>
-            <Link to="/register" className="text-[12px] font-semibold text-white bg-orange-500 hover:bg-orange-600 px-5 py-2.5 rounded-full shadow-md shadow-orange-500/25">Register</Link>
           </div>
           <button className="md:hidden p-2" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu">
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -223,7 +222,6 @@ const LandingPage = () => {
             ))}
             <div className="flex gap-2 pt-2">
               <Link to="/login" className="flex-1 text-center text-[13px] font-semibold border border-[#e8ddd0] rounded-full py-2.5">Sign in</Link>
-              <Link to="/register" className="flex-1 text-center text-[13px] font-semibold text-white bg-orange-500 rounded-full py-2.5">Register</Link>
             </div>
           </div>
         )}
@@ -244,11 +242,8 @@ const LandingPage = () => {
               and check in with a quick QR scan at the library door.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/register" className="group inline-flex items-center gap-2 bg-[#1a1612] hover:bg-black text-white text-[12px] uppercase tracking-[0.18em] font-bold px-7 py-4 rounded-full">
-                Create student account <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-              <Link to="/login" className="inline-flex items-center gap-2 border border-[#d9cbb8] hover:border-[#2d1f0e] text-[12px] uppercase tracking-[0.18em] font-bold px-7 py-4 rounded-full">
-                Sign in
+              <Link to="/login" className="group inline-flex items-center gap-2 bg-[#1a1612] hover:bg-black text-white text-[12px] uppercase tracking-[0.18em] font-bold px-7 py-4 rounded-full">
+                Sign in <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
           </div>
@@ -413,7 +408,6 @@ const LandingPage = () => {
             )}
             <div className="flex gap-2 mt-6">
               <Link to="/login" className="flex-1 text-center text-[12px] font-semibold border border-white/15 hover:border-white/40 text-white rounded-full py-2.5">Sign in</Link>
-              <Link to="/register" className="flex-1 text-center text-[12px] font-semibold bg-orange-500 hover:bg-orange-600 text-white rounded-full py-2.5">Register</Link>
             </div>
           </div>
         </div>

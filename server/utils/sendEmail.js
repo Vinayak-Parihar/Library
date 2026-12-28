@@ -116,6 +116,9 @@ const transporter = nodemailer.createTransport({
 // Dev mode: with no SMTP credentials, emails are printed to the console instead of sent.
 const isConsoleEmail = () => !process.env.SMTP_EMAIL || !process.env.SMTP_PASSWORD;
 
+// Setup and reset links must never be written to a production log
+export const canSendLinkEmails = () => !isConsoleEmail() || process.env.NODE_ENV !== "production";
+
 const htmlToText = (html = "") =>
   String(html)
     .replace(/<style[\s\S]*?<\/style>/gi, "")
@@ -126,7 +129,7 @@ const htmlToText = (html = "") =>
 
 export const verifyEmailConnection = async () => {
   if (isConsoleEmail()) {
-    console.log("📧 SMTP not configured: emails (OTP, reset links) will be printed to this console");
+    console.log("📧 SMTP not configured: emails (password links, reminders) will be printed to this console");
     return;
   }
   try {

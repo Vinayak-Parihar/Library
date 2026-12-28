@@ -16,34 +16,6 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    registerRequest: (state) => {
-      state.loading = true;
-      state.error = null;
-      state.message = null;
-    },
-    registerSuccess: (state, action) => {
-      state.loading = false;
-      state.message = action.payload.message;
-    },
-    registerFailure: (state, action) => {
-      state.loading = false;
-      state.error = action.payload;
-    },
-    otpVerificationRequest: (state) => {
-      state.loading = true;
-      state.error = null;
-      state.message = null;
-    },
-    otpVerificationSuccess: (state, action) => {
-      state.loading = false;
-      state.user = action.payload.user;
-      state.isAuthenticated = true;
-      state.message = action.payload.message;
-    },
-    otpVerificationFailure: (state, action) => {
-      state.loading = false;
-      state.error = action.payload;
-    },
     loginRequest: (state) => {
       state.loading = true;
       state.error = null;
@@ -160,12 +132,6 @@ const authSlice = createSlice({
 });
 
 export const {
-  registerRequest,
-  registerSuccess,
-  registerFailure,
-  otpVerificationRequest,
-  otpVerificationSuccess,
-  otpVerificationFailure,
   loginRequest,
   loginSuccess,
   loginFailure,
@@ -196,44 +162,7 @@ export const {
 
 const BASE_URL = `${API_BASE}/auth`;
 
-// 1. REGISTER
-export const register = (userData) => async (dispatch) => {
-  try {
-    dispatch(registerRequest());
-    const { data } = await axios.post(
-      `${BASE_URL}/register`,
-      userData,
-      { withCredentials: true, headers: { "Content-Type": "application/json" } }
-    );
-    dispatch(registerSuccess({ message: data.message }));
-  } catch (error) {
-    const errorMessage =
-      error.response?.data?.message || "Registration failed";
-    dispatch(registerFailure(errorMessage));
-  }
-};
-
-// 2. OTP VERIFICATION
-export const otpVerification = (otpData) => async (dispatch) => {
-  try {
-    dispatch(otpVerificationRequest());
-    const { data } = await axios.post(`${BASE_URL}/verify-otp`, otpData, {
-      withCredentials: true,
-      headers: { "Content-Type": "application/json" },
-    });
-    dispatch(
-      otpVerificationSuccess({ user: data.user, message: data.message })
-    );
-  } catch (error) {
-    dispatch(
-      otpVerificationFailure(
-        error.response?.data?.message || "OTP verification failed"
-      )
-    );
-  }
-};
-
-// 3. LOGIN
+// 1. LOGIN
 export const loginUser = (credentials) => async (dispatch) => {
   try {
     dispatch(loginRequest());
@@ -250,7 +179,7 @@ export const loginUser = (credentials) => async (dispatch) => {
   }
 };
 
-// 4. LOGOUT
+// 2. LOGOUT
 export const logoutUser = () => async (dispatch) => {
   try {
     dispatch(logoutRequest());
@@ -266,7 +195,7 @@ export const logoutUser = () => async (dispatch) => {
   }
 };
 
-// 5. GET USER DETAILS
+// 3. GET USER DETAILS
 export const getUser = () => async (dispatch) => {
   try {
     dispatch(getUserRequest());
@@ -280,7 +209,7 @@ export const getUser = () => async (dispatch) => {
   }
 };
 
-// 6. FORGOT PASSWORD
+// 4. FORGOT PASSWORD
 export const forgotPassword = (email) => async (dispatch) => {
   try {
     dispatch(forgotPasswordRequest());
@@ -299,7 +228,7 @@ export const forgotPassword = (email) => async (dispatch) => {
   }
 };
 
-// 7. RESET PASSWORD
+// 5. RESET PASSWORD
 export const resetPassword = (token, passwords) => async (dispatch) => {
   try {
     dispatch(resetPasswordRequest());
@@ -318,7 +247,7 @@ export const resetPassword = (token, passwords) => async (dispatch) => {
   }
 };
 
-// 8. UPDATE PASSWORD
+// 6. UPDATE PASSWORD
 export const updatePassword = (passwords) => async (dispatch) => {
   try {
     dispatch(updatePasswordRequest());

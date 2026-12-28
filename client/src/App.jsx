@@ -7,10 +7,9 @@ import { fetchBooks } from './store/slices/bookSlice';
 
 import Home from './pages/Home';
 import Login from './pages/Login';
-import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
-import OTPVerification from "./pages/OTPVerify";
+import SetPassword from './pages/SetPassword';
 import LandingPage from './pages/LandingPage';
 import Scan from './pages/Scan';
 
@@ -76,10 +75,9 @@ const AppRoutes = () => {
       <Route path="/admin/dashboard" element={<AdminRoute><Home /></AdminRoute>} />
       <Route path="/scan" element={<ProtectedRoute><Scan /></ProtectedRoute>} />
       <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
-      <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
       <Route path="/password/forgot" element={<ForgotPassword />} />
       <Route path="/password/reset/:token" element={<ResetPassword />} />
-      <Route path="/otp-verification/:email" element={<OTPVerification />} />
+      <Route path="/password/setup/:token" element={<SetPassword />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

@@ -160,10 +160,8 @@ const Login = () => {
             </div>
 
             <p className="text-center text-[13px] text-gray-400">
-              Don't have an account?{" "}
-              <Link to="/register" className="text-orange-500 hover:text-orange-600 font-semibold transition-colors">
-                Create one free
-              </Link>
+              New student? Your account is created by the library. Use the link in
+              your email to set a password, or choose "Forgot password" above.
             </p>
           </div>
         </div>

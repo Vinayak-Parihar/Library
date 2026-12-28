@@ -1,6 +1,6 @@
 ﻿# 📚 PCMCS — Library Management System
 
-A full-stack Library Management System built with React, Node.js/Express and MySQL. PCMCS goes beyond a basic CRUD app — it features secure authentication, role-based authorization, OTP verification, a book issuing system, and automation, making it a real-world level project.
+A full-stack Library Management System built with React, Node.js/Express and MySQL. PCMCS goes beyond a basic CRUD app — it features secure authentication, role-based authorization, admin-managed student accounts, a book issuing system, and automation, making it a real-world level project.
 
 ---
 
@@ -12,16 +12,16 @@ A full-stack Library Management System built with React, Node.js/Express and MyS
 
 ## 🎯 Features
 
-- ✅ **User Authentication** — Secure Login & Signup using JWT (JSON Web Token)
+- ✅ **User Authentication** — Secure login using JWT (JSON Web Token); there is no public sign-up
+- ✅ **Admin-Managed Students** — Create one by one or import from Excel / CSV; students set their own password from an emailed link
 - ✅ **Role-Based Authorization** — Admin & Member access levels
-- ✅ **OTP Verification** — Secure account verification via Email using NodeMailer
-- ✅ **Forgot & Reset Password** — Secure password recovery system
+- ✅ **Forgot & Reset Password** — Single-use links that expire in 10 minutes
 - ✅ **CRUD Operations** — Add, Delete, and Fetch Books with MySQL
 - ✅ **Book Issuing & Returning System** — Track borrowed books efficiently
 - ✅ **Admin Panel** — Manage books & users with full control
 - ✅ **Real-Time Notifications** — Send email updates for issued/overdue books
 - ✅ **Data Security** — Hashed passwords, protected routes, unauthorized access prevention
-- ✅ **Automation** — Automatically remove unverified accounts & send overdue reminders
+- ✅ **Automation** — Overdue reminders, setup-email queue, library auto check-out
 - ✅ **RESTful APIs** — Clean and structured API design with Express.js
 - ✅ **Responsive UI** — Fully functional frontend with Tailwind CSS
 - ✅ **State Management** — Efficient state management with Redux Toolkit
@@ -37,8 +37,8 @@ A full-stack Library Management System built with React, Node.js/Express and MyS
 | Backend | Node.js, Express.js |
 | Database | MySQL (or MariaDB), Sequelize |
 | Authentication | JWT, Bcrypt.js |
-| Email / OTP | NodeMailer |
-| File Uploads | Cloudinary, Express-FileUpload |
+| Email | NodeMailer |
+| File Uploads | Cloudinary, Express-FileUpload, read-excel-file |
 | Automation | Node-Cron |
 
 ---
@@ -52,7 +52,7 @@ ShelfSync/
 │   │   ├── assets/
 │   │   ├── components/       # BookManagement, UserDashboard, etc.
 │   │   ├── layout/           # Sidebar, Header
-│   │   ├── pages/            # Home, Login, Register
+│   │   ├── pages/            # Home, Login, SetPassword
 │   │   ├── popups/           # AddBook, RecordBook, ReadBook, etc.
 │   │   ├── services/         # Axios API config
 │   │   └── store/            # Redux slices and store
@@ -64,8 +64,9 @@ ShelfSync/
     ├── models/               # User, Book, Borrow, Notification models + relations (index.js)
     ├── routes/               # API route definitions
     ├── scripts/              # createAdmin.js (first admin)
-    ├── services/             # Cron jobs (notify, cleanup)
-    └── utils/                # Email sender, fine calculator
+    ├── services/             # Cron jobs (reminders, setup emails), student accounts
+    ├── tests/                # Unit tests and end-to-end test
+    └── utils/                # Email sender, student import and validation
 ```
 
 ---
@@ -77,7 +78,7 @@ ShelfSync/
 - Node.js v18+
 - MySQL 8+ or MariaDB 10.6+ (XAMPP works for local development)
 - Cloudinary account (optional: book covers and admin avatars)
-- SMTP email credentials (optional: without them, emails and OTPs are printed to the server console)
+- SMTP email credentials (required in production; in development, emails are printed to the server console)
 
 ### 1. Clone the Repository
 
@@ -117,11 +118,14 @@ CLOUDINARY_CLIENT_NAME=your_cloud_name
 CLOUDINARY_CLIENT_API=your_api_key
 CLOUDINARY_CLIENT_SECRET=your_api_secret
 
-# Leave SMTP_EMAIL / SMTP_PASSWORD empty to print emails and OTPs to the console
+# Development: leave SMTP_EMAIL / SMTP_PASSWORD empty to print emails (with their links) to the console
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
 SMTP_EMAIL=your_email@gmail.com
 SMTP_PASSWORD=your_app_password
+
+# APP_URL=https://pcmcs.in   # address used in emailed links (default: first FRONTEND_URL)
+# INVITE_DAILY_LIMIT=400     # most password setup emails sent in 24 hours
 
 GROQ_API_KEY=your_groq_key   # AI recommendations
 ```
@@ -158,7 +162,16 @@ npm run lint
 - `npm run build` runs the Vite production build.
 - `npm run lint` runs ESLint against the frontend source.
 
-The frontend package currently does not define a test script, so no automated frontend test command is listed.
+The frontend package does not define a test script.
+
+### Backend tests
+
+From the `server/` directory:
+
+```bash
+npm test          # unit tests: validation, file reading, duplicate rules
+npm run test:e2e  # full API test; needs MySQL/MariaDB and drops the database shelfsync_test
+```
 
 ---
 
@@ -167,14 +180,13 @@ The frontend package currently does not define a test script, so no automated fr
 ### Auth Routes `/api/auth`
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/register` | Register new user |
-| POST | `/otp-verification` | Verify OTP |
-| POST | `/login` | Login user |
+| POST | `/login` | Login (rate limited) |
 | GET | `/logout` | Logout user |
 | GET | `/me` | Get logged in user |
-| POST | `/forgot-password` | Send reset password email |
-| PUT | `/reset-password/:token` | Reset password |
-| PUT | `/update-password` | Update password |
+| POST | `/password/forgot` | Email a reset link (10 minutes, single use) |
+| PUT | `/password/reset/:token` | Reset password |
+| PUT | `/password/setup/:token` | New student's first password (72 hours, single use) |
+| PUT | `/password/update` | Update password (logged in) |
 
 ### Book Routes `/api/books`
 | Method | Endpoint | Description |
@@ -207,8 +219,28 @@ Admins manage categories from the **Categories** page in the sidebar. Nine defau
 ### User Routes `/api/users`
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/all` | Get all users (Admin) |
-| DELETE | `/:id` | Delete user (Admin) |
+| GET | `/` | List users |
+| POST | `/` | Create a student and email the setup link |
+| POST | `/admin` | Add another admin |
+| GET / PUT | `/students/:id` | View / edit a student |
+| PATCH | `/students/:id/status` | Activate or deactivate |
+| POST | `/students/:id/invite` | Send the setup link again |
+| POST | `/students/invite` | Queue setup emails for many students |
+| GET | `/students/import/template` | Blank CSV with the expected columns |
+| POST | `/students/import/preview` | Upload and check a file (nothing is saved to users) |
+| POST | `/students/import/:id/commit` | Import the rows that passed |
+| GET | `/students/import`, `/students/import/:id` | Import history and row errors |
+
+All of these need a logged-in Admin. Students cannot be deleted, only deactivated, so borrow and visit history is kept.
+
+### Importing students
+
+Upload `.xlsx`, `.csv`, or the college student report (an HTML table saved as `.xls`), up to 5,000 rows and 5 MB.
+Columns: `SR.NO, LIB.NO, FULL NAME, COURSE, CLASS, DOB, GENDER, B-GROUP, MOB. NO, ADDRESS, EMAIL`.
+
+- **Rejected:** missing or invalid Library Number, name, course, class, date of birth (age 15 to 60) or email.
+- **Imported with a warning:** missing or unclear blood group, gender, mobile or address.
+- **Duplicates:** rows that share a Library Number or email but differ are all rejected. Existing accounts are never overwritten.
 
 ---
 
@@ -217,7 +249,8 @@ Admins manage categories from the **Categories** page in the sidebar. Nine defau
 | Job | Schedule | Description |
 |---|---|---|
 | Overdue Notifier | Every 30 minutes | Emails users with books due within 24 hours |
-| Unverified Account Cleanup | Every hour | Removes unverified accounts older than 24 hours |
+| Setup Email Queue | Every minute | Sends queued password setup emails (20 a minute, daily limit) |
+| Library Auto Check-out | Every minute | Closes visits left open past closing time |
 
 ---
 
@@ -230,6 +263,7 @@ Admins manage categories from the **Categories** page in the sidebar. Nine defau
 | View Own Borrow History | ✅ | ✅ |
 | Add / Edit / Delete Books | ❌ | ✅ |
 | View All Users | ❌ | ✅ |
+| Create / Import / Edit Students | ❌ | ✅ |
 | View Overdue Books | ❌ | ✅ |
 | View Borrow Stats | ❌ | ✅ |
 | Manage Categories | ❌ | ✅ |
