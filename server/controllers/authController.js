@@ -74,7 +74,7 @@ const sendResetLink = async (user) => {
   await user.save();
   try {
     const message = generateForgotPasswordEmailTemplate(`${appUrl()}/password/reset/${resetToken}`);
-    await sendEmail(user.email, "PCMCS Password Recovery", message);
+    await sendEmail(user.email, "Library password recovery", message);
   } catch (error) {
     console.error("❌ Password reset email failed:", error.message);
     await User.update(

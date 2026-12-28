@@ -2,6 +2,7 @@ import cron from "node-cron";
 import { Op } from "sequelize";
 import { sendEmail } from "../utils/sendEmail.js";
 import { Borrow, User, Book } from "../models/index.js";
+import { COLLEGE_NAME } from "../utils/college.js";
 
 export const notifyUsers = () => {
   // ⏰ Runs every 30 minutes
@@ -30,7 +31,7 @@ export const notifyUsers = () => {
 
         await sendEmail({
           email: user.email,
-          subject: "📚 Book Due Reminder - PCMCS",
+          subject: "📚 Library book due reminder",
           message: `
 Hello ${user.name},
 
@@ -43,7 +44,7 @@ is due on: ${record.dueDate.toDateString()}
 Please return it on time to avoid late fees.
 
 Thanks,
-PCMCS Team
+Library, ${COLLEGE_NAME}
           `,
         });
 

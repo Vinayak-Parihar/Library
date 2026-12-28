@@ -1,3 +1,5 @@
+import { COLLEGE_NAME } from "./college.js";
+
 export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
   return `
     <div style="font-family: Arial, sans-serif; padding: 20px;">
@@ -7,7 +9,7 @@ export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
       <p>Hello,</p>
       
       <p>
-        You requested to reset your password for your <b>PCMCS</b> account.
+        You requested to reset your password for your library account at <b>${COLLEGE_NAME}</b>.
       </p>
       
       <p>
@@ -41,7 +43,7 @@ export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
       
       <br/>
       <p>Thanks,</p>
-      <p><b>PCMCS Team</b></p>
+      <p><b>Library, ${COLLEGE_NAME}</b></p>
     </div>
   `;
 }
@@ -54,9 +56,9 @@ const escapeHtml = (value) =>
 export function generateSetPasswordEmailTemplate(name, setupUrl, hours) {
   return `
     <div style="font-family: Arial, sans-serif; padding: 20px;">
-      <h2 style="color: #333;">Your PCMCS Library account</h2>
+      <h2 style="color: #333;">Your library account</h2>
       <p>Hello ${escapeHtml(name)},</p>
-      <p>The library has created an account for you. Create your password to start using it.</p>
+      <p>The library of ${COLLEGE_NAME} has created an account for you. Create your password to start using it.</p>
       <a href="${setupUrl}"
          style="display: inline-block; padding: 10px 20px; background-color: #f97316; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">
          Create Password
@@ -65,7 +67,7 @@ export function generateSetPasswordEmailTemplate(name, setupUrl, hours) {
       <p style="color: blue;">${setupUrl}</p>
       <p style="margin-top: 20px;">This link works once and expires in ${hours} hours. If it has expired, ask the library to send it again.</p>
       <p>After that, log in with this email address and your password.</p>
-      <p>Thanks,<br/><b>PCMCS Team</b></p>
+      <p>Thanks,<br/><b>Library, ${COLLEGE_NAME}</b></p>
     </div>
   `;
 }

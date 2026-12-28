@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Calendar,
 } from "lucide-react";
+import { COLLEGE_NAME } from "../constants/college";
 
 ChartJS.register(Tooltip, Legend, ArcElement);
 
@@ -535,7 +536,7 @@ const UserDashboard = () => {
                   letterSpacing: "0.08em",
                 }}
               >
-                — PCMCS Team
+                — {COLLEGE_NAME}
               </p>
             </div>
             <div

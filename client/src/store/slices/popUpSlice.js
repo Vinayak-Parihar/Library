@@ -2,7 +2,6 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   addNewAdminPopup: false,
-  settingPopup: false,
   addBookPopup: false,
   readBookPopup: false,
   recordBookPopup: false,
@@ -15,9 +14,6 @@ const popUpSlice = createSlice({
   reducers: {
     toggleAddNewAdminPopup: (state) => {
       state.addNewAdminPopup = !state.addNewAdminPopup;
-    },
-    toggleSettingPopup: (state) => {
-      state.settingPopup = !state.settingPopup;
     },
     toggleAddBookPopup: (state) => {
       state.addBookPopup = !state.addBookPopup;
@@ -33,7 +29,6 @@ const popUpSlice = createSlice({
     },
     closeAllPopups: (state) => {
       state.addNewAdminPopup = false;
-      state.settingPopup = false;
       state.addBookPopup = false;
       state.readBookPopup = false;
       state.recordBookPopup = false;
@@ -45,7 +40,6 @@ const popUpSlice = createSlice({
 // ✅ Export ALL actions so you can use them in your components
 export const { 
   toggleAddNewAdminPopup, 
-  toggleSettingPopup, 
   toggleAddBookPopup, 
   toggleRecordBookPopup, 
   toggleReadBookPopup, 

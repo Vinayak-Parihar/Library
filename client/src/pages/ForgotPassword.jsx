@@ -2,9 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { Mail, ArrowLeft, Loader2, BookOpen, ArrowRight } from "lucide-react";
+import { Mail, ArrowLeft, Loader2, ArrowRight } from "lucide-react";
 
 import { forgotPassword, resetAuthSlice } from "../store/slices/authSlice";
+import Brand from "../components/Brand";
+import { COLLEGE_NAME } from "../constants/college";
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState("");
@@ -58,14 +60,7 @@ const ForgotPassword = () => {
 
         <div className="relative flex flex-col h-full p-12">
           {/* Logo */}
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-orange-500 rounded-xl flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-white text-[18px] tracking-tight font-semibold">
-              PCMCS
-            </span>
-          </div>
+          <Brand dark />
 
           {/* Main copy */}
           <div className="flex-1 flex flex-col justify-center">
@@ -117,10 +112,7 @@ const ForgotPassword = () => {
       <div className="flex-1 bg-[#fafaf8] flex flex-col">
         {/* Mobile header */}
         <div className="lg:hidden flex items-center gap-2 p-6 border-b border-gray-100">
-          <div className="w-7 h-7 bg-orange-500 rounded-lg flex items-center justify-center">
-            <BookOpen className="w-3.5 h-3.5 text-white" />
-          </div>
-          <span className="text-gray-900 text-[16px] font-semibold">PCMCS</span>
+          <Brand size={40} />
         </div>
 
         <div className="flex-1 flex flex-col justify-center px-8 sm:px-14 lg:px-16 xl:px-20 py-12">
@@ -243,7 +235,7 @@ const ForgotPassword = () => {
         {/* Footer */}
         <div className="px-8 sm:px-14 lg:px-16 xl:px-20 py-5 border-t border-gray-100">
           <p className="text-[10px] text-gray-300 uppercase tracking-widest text-center lg:text-left">
-            © 2026 PCMCS. All Rights Reserved.
+            © 2026 {COLLEGE_NAME}
           </p>
         </div>
       </div>

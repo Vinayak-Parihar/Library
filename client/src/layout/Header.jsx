@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { toggleSettingPopup } from "../store/slices/popUpSlice";
 import { logoutUser } from "../store/slices/authSlice";
 import { fetchBooks } from "../store/slices/bookSlice";
-import { Settings, Bell, ChevronDown, BookOpen, LogOut, User, Search, X, Trash2 } from "lucide-react";
+import { Bell,ChevronDown, BookOpen, LogOut, User, Search, X, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import ProfilePopup from "../popups/ProfilePopup";
 import { fetchNotifications, markAllNotificationsRead, deleteNotification } from "../store/slices/notificationSlice";
+import { CollegeLogo } from "../components/Brand";
+import { COLLEGE_NAME } from "../constants/college";
 
 const typeStyles = {
   book_added:    { dot: "#10b981", label: "Added",    bg: "#f0fdf4", text: "#065f46" },
@@ -305,13 +306,11 @@ const Header = ({ setSelectedComponent }) => {
           {/* ── LEFT ── */}
           <div style={styles.leftSection}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <div style={styles.logoMark}>
-                <BookOpen size={16} color="#fff" />
-                <div style={styles.logoDot} />
-              </div>
+              <CollegeLogo size={42} />
               <div style={styles.logoText}>
-                <span style={styles.logoName}>PCMCS</span>
-                <span style={styles.logoSub}>Library OS</span>
+                <span style={{ ...styles.logoName, fontSize: 11, letterSpacing: 0, textTransform: "none", lineHeight: 1.3, maxWidth: 190, whiteSpace: "normal" }}>
+                  {COLLEGE_NAME}
+                </span>
               </div>
             </div>
 
@@ -522,21 +521,6 @@ const Header = ({ setSelectedComponent }) => {
               )}
             </div>
 
-            {/* Settings */}
-            <button
-              onClick={() => dispatch(toggleSettingPopup())}
-              style={{ ...styles.iconBtn(false), display: "flex", alignItems: "center", justifyContent: "center" }}
-              onMouseEnter={e => e.currentTarget.style.background = "#f5ede0"}
-              onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-            >
-              <Settings size={16} style={{ transition: "transform 0.5s ease" }}
-                onMouseEnter={e => e.currentTarget.style.transform = "rotate(60deg)"}
-                onMouseLeave={e => e.currentTarget.style.transform = "rotate(0deg)"}
-              />
-            </button>
-
-            <div style={styles.divider} />
-
             {/* Profile */}
             <div style={{ position: "relative" }} ref={profileRef}>
               <button
@@ -604,7 +588,6 @@ const Header = ({ setSelectedComponent }) => {
                   <div style={{ padding: 6 }}>
                     {[
                       { icon: User, label: "View profile", action: () => { setProfilePopupOpen(true); setProfileOpen(false); } },
-                      { icon: Settings, label: "Settings", action: () => { dispatch(toggleSettingPopup()); setProfileOpen(false); } },
                     ].map(({ icon: Icon, label, action }) => (
                       <button
                         key={label}

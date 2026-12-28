@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { BookOpen, Mail, Lock, Loader2, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { Mail, Lock, Loader2, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { loginUser, clearAllErrors, clearMessage } from "../store/slices/authSlice";
+import Brand from "../components/Brand";
+import { COLLEGE_NAME } from "../constants/college";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -44,12 +46,7 @@ const Login = () => {
         <div className="absolute inset-0 opacity-[0.035]"
           style={{ backgroundImage: `linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)`, backgroundSize: "60px 60px" }} />
         <div className="relative flex flex-col h-full p-12">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-orange-500 rounded-xl flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-white text-[18px] tracking-tight font-semibold">PCMCS</span>
-          </div>
+          <Brand dark />
           <div className="flex-1 flex flex-col justify-center">
             <div className="flex items-center gap-3 mb-8">
               <div className="w-8 h-px bg-orange-500" />
@@ -59,7 +56,7 @@ const Login = () => {
               Every great<br />library starts<br />with <span className="text-orange-400 italic">order.</span>
             </h2>
             <p className="text-gray-400 text-[14px] leading-relaxed max-w-xs">
-              PCMCS keeps your books, members, and reminders running like clockwork — so you never miss a return.
+              The library keeps your books, members, and reminders running like clockwork — so you never miss a return.
             </p>
             <div className="flex gap-8 mt-10">
               {[["2.4k+", "Books tracked"], ["98%", "Return rate"], ["< 5min", "Setup"]].map(([v, l]) => (
@@ -82,10 +79,7 @@ const Login = () => {
       {/* ── RIGHT PANEL ── */}
       <div className="flex-1 bg-[#fafaf8] flex flex-col">
         <div className="lg:hidden flex items-center gap-2 p-6 border-b border-gray-100">
-          <div className="w-7 h-7 bg-orange-500 rounded-lg flex items-center justify-center">
-            <BookOpen className="w-3.5 h-3.5 text-white" />
-          </div>
-          <span className="text-gray-900 text-[16px] font-semibold">PCMCS</span>
+          <Brand size={40} />
         </div>
 
         <div className="flex-1 flex flex-col justify-center px-8 sm:px-14 lg:px-16 xl:px-20 py-12">
@@ -168,7 +162,7 @@ const Login = () => {
 
         <div className="px-8 sm:px-14 lg:px-16 xl:px-20 py-5 border-t border-gray-100">
           <p className="text-[10px] text-gray-300 uppercase tracking-widest text-center lg:text-left">
-            © 2026 PCMCS. All Rights Reserved.
+            © 2026 {COLLEGE_NAME}
           </p>
         </div>
       </div>

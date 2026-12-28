@@ -101,6 +101,7 @@
 
 
 import nodemailer from "nodemailer";
+import { COLLEGE_NAME } from "./college.js";
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtp.gmail.com",
@@ -165,7 +166,7 @@ export const sendEmail = async (emailOrOptions, subject, message) => {
   }
 
   const info = await transporter.sendMail({
-    from: `"PCMCS" <${process.env.SMTP_EMAIL}>`,
+    from: `"${COLLEGE_NAME}" <${process.env.SMTP_EMAIL}>`,
     to,
     subject: sub,
     html,

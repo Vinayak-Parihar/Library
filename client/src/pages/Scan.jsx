@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { BookOpen, LogIn, LogOut, AlertCircle, Loader2, ArrowRight } from "lucide-react";
+import { LogIn, LogOut, AlertCircle, Loader2, ArrowRight } from "lucide-react";
 import { scanLibrary, errorMessage, formatTime, formatDuration } from "../api/library";
+import Brand from "../components/Brand";
 
 // Opened by scanning the door QR with the phone camera: /scan?t=<token>.
 // Checks the student in, or out if they are already inside.
@@ -26,11 +27,8 @@ const Scan = () => {
 
   return (
     <div className="min-h-screen bg-[#faf6f0] flex flex-col items-center justify-center p-6" style={{ fontFamily: "system-ui, sans-serif" }}>
-      <div className="flex items-center gap-2 mb-8">
-        <div className="w-9 h-9 bg-orange-500 rounded-xl flex items-center justify-center">
-          <BookOpen className="w-4 h-4 text-white" />
-        </div>
-        <span className="text-[#2d1f0e] text-lg font-semibold" style={{ fontFamily: "Georgia, serif" }}>PCMCS Library</span>
+      <div className="mb-8" style={{ fontFamily: "Georgia, serif" }}>
+        <Brand />
       </div>
 
       <div className="w-full max-w-sm bg-white border border-[#e8ddd0] rounded-3xl shadow-sm p-8 text-center">

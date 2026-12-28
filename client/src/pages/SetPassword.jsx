@@ -2,8 +2,9 @@ import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import axios from "axios";
-import { ArrowRight, BookOpen, CheckCircle2, Eye, EyeOff, Loader2, Lock } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 import { API_BASE } from "../config.js";
+import Brand from "../components/Brand";
 
 const inputClass =
   "w-full bg-white border border-gray-200 rounded-2xl pl-11 pr-12 py-3.5 text-[14px] text-gray-900 placeholder-gray-300 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 transition-all";
@@ -56,10 +57,7 @@ const SetPassword = () => {
   return (
     <div className="min-h-screen bg-[#fafaf8] flex flex-col" style={{ fontFamily: "'Georgia', serif" }}>
       <div className="flex items-center gap-2 p-6 border-b border-gray-100">
-        <div className="w-7 h-7 bg-orange-500 rounded-lg flex items-center justify-center">
-          <BookOpen className="w-3.5 h-3.5 text-white" />
-        </div>
-        <span className="text-gray-900 text-[16px] font-semibold">PCMCS</span>
+        <Brand size={40} />
       </div>
 
       <main className="flex-1 flex flex-col justify-center px-8 py-12">
@@ -79,7 +77,7 @@ const SetPassword = () => {
             <>
               <h1 className="text-[32px] text-gray-900 leading-tight mb-2 font-normal">Create your password</h1>
               <p className="text-gray-500 text-[13px] mb-8">
-                Welcome to the PCMCS library. Choose a password of 6 to 20 characters.
+                Welcome to the college library. Choose a password of 6 to 20 characters.
               </p>
               <form onSubmit={submit} className="space-y-4">
                 <PasswordField label="New password" value={password} onChange={setPassword} show={show} />

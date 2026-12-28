@@ -29,7 +29,7 @@ export const sendSetupEmail = async (user) => {
   try {
     await sendEmail(
       user.email,
-      "PCMCS Library: create your password",
+      "Create your library password",
       generateSetPasswordEmailTemplate(user.name, `${appUrl()}/password/setup/${token}`, SETUP_LINK_HOURS)
     );
   } catch (error) {
