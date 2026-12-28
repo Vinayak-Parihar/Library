@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  validateProfileEdit,
   validateStudent,
   normalizeBloodGroup,
   normalizeCourse,
@@ -76,4 +77,19 @@ test("mistyped email domains", () => {
   for (const email of ["a@gmail.com", "a@ymail.com", "a@college.ac.in", "a@dvij.com"]) {
     assert.ok(!looksMistypedDomain(email), email);
   }
+});
+
+test("a student's edit is checked only where it changed", () => {
+  // An old record with gaps: no date of birth, address or blood group
+  const current = { name: "Test Student", course: "BCA", className: "FY", gender: "Male", mobile: "9000000000",
+    email: "t@example.com", dob: null, address: null, bloodGroup: null, libraryNo: "5" };
+
+  assert.deepEqual(validateProfileEdit(current, { mobile: "9111111111", address: "" }, { today }),
+    { changes: { mobile: "9111111111" }, errors: [] });
+  // Same values, and fields a student may not set, change nothing
+  assert.deepEqual(validateProfileEdit(current, { ...current, dob: "", libraryNo: "99", role: "admin" }, { today }).changes, {});
+
+  assert.match(validateProfileEdit(current, { mobile: "123" }, { today }).errors.join(), /Mobile/);
+  assert.match(validateProfileEdit(current, { name: "" }, { today }).errors.join(), /Full Name/);
+  assert.match(validateProfileEdit(current, { course: "MCA", className: "TY" }, { today }).errors.join(), /MCA has no TY/);
 });

@@ -7,10 +7,10 @@ export const PROFILE_FIELDS = ["name", "email", "libraryNo", "course", "classNam
 const profileOf = (values) => Object.fromEntries(PROFILE_FIELDS.map((field) => [field, values[field] ?? null]));
 
 // A library number held only by a never-verified old sign-up is given up
-const releaseLibraryNo = (libraryNo, exceptId) =>
+const releaseLibraryNo = (libraryNo, exceptId, options = {}) =>
   User.update(
     { libraryNo: null },
-    { where: { libraryNo, accountVerified: false, ...(exceptId ? { id: { [Op.ne]: exceptId } } : {}) } }
+    { ...options, where: { libraryNo, accountVerified: false, ...(exceptId ? { id: { [Op.ne]: exceptId } } : {}) } }
   );
 
 // Returns a message if the email or library number is taken, otherwise null.
@@ -49,8 +49,8 @@ export const createStudentAccount = async (values) => {
   return user;
 };
 
-export const updateStudentProfile = async (user, values) => {
-  await releaseLibraryNo(values.libraryNo, user.id);
+export const updateStudentProfile = async (user, values, options = {}) => {
+  await releaseLibraryNo(values.libraryNo, user.id, options);
   const emailChanged = user.email !== values.email;
   user.set(profileOf(values));
   // Links already sent to the old address must stop working
@@ -65,6 +65,6 @@ export const updateStudentProfile = async (user, values) => {
       inviteError: null,
     });
   }
-  await user.save();
+  await user.save(options);
   return { user, emailChanged };
 };

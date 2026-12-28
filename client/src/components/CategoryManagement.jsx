@@ -10,6 +10,7 @@ import {
   resetCategorySlice,
 } from "../store/slices/categorySlice";
 import { fetchBooks } from "../store/slices/bookSlice";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 
 const C = {
   bg: "#faf6f0",
@@ -77,9 +78,10 @@ const CategoryManagement = () => {
     if (editingId) editInputRef.current?.focus();
   }, [editingId]);
 
+  const term = useDebouncedValue(search).trim().toLowerCase();
   const filtered = useMemo(
-    () => categories.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase())),
-    [categories, search]
+    () => categories.filter((c) => c.name.toLowerCase().includes(term)),
+    [categories, term]
   );
 
   const totalBooks = categories.reduce((sum, c) => sum + (c.bookCount || 0), 0);
@@ -316,10 +318,10 @@ const CategoryManagement = () => {
                       <Tags size={22} color={C.textFaint} />
                     </div>
                     <p style={{ fontSize: 12, color: C.textMuted, margin: 0, fontWeight: 700, fontFamily: "Georgia, serif" }}>
-                      {search ? "No categories match your search" : "No categories yet"}
+                      {term ? "No categories match your search" : "No categories yet"}
                     </p>
                     <p style={{ fontSize: 10, color: C.textFaint, margin: "5px 0 0" }}>
-                      {search ? "Try a different keyword" : "Add your first category above"}
+                      {term ? "Try a different keyword" : "Add your first category above"}
                     </p>
                   </td>
                 </tr>

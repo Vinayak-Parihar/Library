@@ -8,6 +8,7 @@ import {
   fetchVisits, checkoutVisit, fetchQrToken, rotateQrToken, fetchHolidays, addHoliday, deleteHoliday,
   errorMessage, formatTime, formatDate, formatDuration, todayIST, scanUrl, hoursText,
 } from "../api/library";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 
 const METHOD_BADGE = {
   scan: { label: "Scanned", cls: "bg-[#f5ede0] text-[#a89070] border-[#e8ddd0]" },
@@ -269,6 +270,7 @@ const LibraryVisits = () => {
   const [data, setData] = useState(null);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(
@@ -308,7 +310,7 @@ const LibraryVisits = () => {
   };
 
   const visits = data?.visits || [];
-  const q = query.trim().toLowerCase();
+  const q = debouncedQuery.trim().toLowerCase();
   const matchesQuery = (u) => !q || [u.name, u.email, u.libraryNo, u.course].some((x) => x?.toLowerCase().includes(q));
   const FILTERS = {
     all: () => true,

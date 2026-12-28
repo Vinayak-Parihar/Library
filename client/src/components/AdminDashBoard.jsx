@@ -9,9 +9,10 @@ import { fetchAllBorrows } from "../store/slices/borrowSlice";
 import { getUsers } from "../store/slices/userSlice";
 import {
   Users, BookOpen, ShieldCheck, BookMarked,
-  RotateCcw, TrendingUp, Sparkles,
+  RotateCcw, TrendingUp, Sparkles, Clock, CheckCircle2, XCircle,
 } from "lucide-react";
 import { COLLEGE_NAME } from "../constants/college";
+import { fetchProfileRequestCounts } from "../api/students";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, LineElement, PointElement, ArcElement);
 
@@ -30,13 +31,26 @@ const C = {
   green: "#22c55e",
 };
 
-const AdminDashboard = () => {
+// Changes students have asked for, one card per state
+const REQUEST_BOXES = [
+  { status: "pending",  label: "Pending Requests",  Icon: Clock,        color: "#ea580c", tint: "#fff7ed" },
+  { status: "approved", label: "Approved Requests", Icon: CheckCircle2, color: "#16a34a", tint: "#f0fdf4" },
+  { status: "rejected", label: "Rejected Requests", Icon: XCircle,      color: "#dc2626", tint: "#fef2f2" },
+];
+
+const AdminDashboard = ({ onOpenRequests }) => {
   const dispatch = useDispatch();
-  const { user } = useSelector((state) => state.auth);
   const { allUsers = [] } = useSelector((state) => state.users);
   const { books = [] } = useSelector((state) => state.books);
   const { allBorrows = [] } = useSelector((state) => state.borrow);
   const [mounted, setMounted] = useState(false);
+  const [requestCounts, setRequestCounts] = useState(null); // null until loaded
+
+  useEffect(() => {
+    fetchProfileRequestCounts()
+      .then((data) => setRequestCounts(data.counts))
+      .catch(() => {}); // the boxes keep showing a dash
+  }, []);
 
   useEffect(() => {
     dispatch(fetchAllBorrows());
@@ -52,9 +66,25 @@ const AdminDashboard = () => {
   const totalMembers  = totalUsers + totalAdmin;
   const adminPct      = totalMembers > 0 ? Math.round((totalAdmin / totalMembers) * 100) : 0;
 
-  const initials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-    : "AD";
+  const allRequests = requestCounts ? requestCounts.pending + requestCounts.approved + requestCounts.rejected : 0;
+
+  // The six cards of the top row; `fill` is the width of the bar, in percent
+  const stats = [
+    { key: "users", tag: "Members", label: "Total Users", value: totalUsers, Icon: Users,
+      iconColor: "#6366f1", iconStyle: { background: "#eef2ff" }, bar: "#6366f1", fill: Math.min(totalUsers * 2, 100) },
+    { key: "admins", tag: "Staff", label: "Total Admins", value: totalAdmin, Icon: ShieldCheck,
+      iconColor: "#fff", iconStyle: { background: `linear-gradient(135deg, ${C.orange}, ${C.orangeDeep})`, boxShadow: "0 4px 12px rgba(249,115,22,0.25)" },
+      bar: C.orange, fill: Math.min(totalAdmin * 10, 100) },
+    { key: "books", tag: "Catalog", label: "Total Books", value: totalBooks, Icon: BookMarked,
+      iconColor: C.textPrimary, iconStyle: { background: C.bgDeep, border: `1.5px solid ${C.border}` },
+      bar: `linear-gradient(90deg, ${C.dark}, ${C.orange})`, fill: totalBooks > 0 ? 100 : 0 },
+    ...REQUEST_BOXES.map(({ status, label, Icon, color, tint }) => ({
+      key: status, tag: "Changes", label, value: requestCounts ? requestCounts[status] : "–", Icon,
+      iconColor: color, iconStyle: { background: tint }, bar: color,
+      fill: allRequests ? (requestCounts[status] / allRequests) * 100 : 0,
+      onClick: () => onOpenRequests(status),
+    })),
+  ];
 
   const cardStyle = (delay = 0) => ({
     background: C.bgCard,
@@ -130,125 +160,41 @@ const AdminDashboard = () => {
           </p>
         </div>
 
-        {/* Admin greeting chip */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "8px 14px",
-            background: C.bgCard,
-            border: `1.5px solid ${C.border}`,
-            borderRadius: 12,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-          }}
-        >
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              overflow: "hidden",
-              border: `2px solid rgba(249,115,22,0.25)`,
-              flexShrink: 0,
-            }}
-          >
-            {user?.avatar?.url ? (
-              <img src={user.avatar.url} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
-              <div
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  background: `linear-gradient(135deg, ${C.orange}, ${C.orangeDeep})`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <span style={{ color: "#fff", fontSize: 10, fontWeight: 800 }}>{initials}</span>
-              </div>
-            )}
-          </div>
-          <div>
-            <p style={{ fontSize: 11, fontWeight: 700, color: C.textPrimary, margin: 0, fontFamily: "Georgia, serif" }}>
-              {user?.name?.split(" ")[0] || "Admin"}
-            </p>
-            <p style={{ fontSize: 9, color: C.textMuted, margin: 0 }}>Administrator</p>
-          </div>
-        </div>
       </div>
 
-      {/* ── Stat cards row ── */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-          gap: 16,
-          marginBottom: 20,
-        }}
-      >
-        {/* Total Users */}
-        <div style={cardStyle(80)}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-            <div style={{ width: 40, height: 40, borderRadius: 12, background: "#eef2ff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Users size={16} color="#6366f1" />
-            </div>
-            <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: C.textFaint }}>Members</span>
-          </div>
-          <p style={{ fontSize: 36, fontWeight: 900, color: C.textPrimary, margin: "14px 0 2px", fontFamily: "Georgia, serif", letterSpacing: "-0.04em", lineHeight: 1 }}>
-            {totalUsers}
-          </p>
-          <p style={{ fontSize: 11, color: C.textMuted, margin: 0, fontWeight: 600 }}>Total Users</p>
-          <div style={{ marginTop: 14, height: 3, background: C.bgDeep, borderRadius: 4, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min(totalUsers * 2, 100)}%`, background: "#6366f1", borderRadius: 4, transition: "width 1s ease" }} />
-          </div>
-        </div>
-
-        {/* Total Admins */}
-        <div style={cardStyle(140)}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-            <div
-              style={{
-                width: 40, height: 40, borderRadius: 12,
-                background: `linear-gradient(135deg, ${C.orange}, ${C.orangeDeep})`,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                boxShadow: "0 4px 12px rgba(249,115,22,0.25)",
-              }}
+      {/* ── Stat cards: one row on wide screens, fewer columns as the screen narrows ── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 xl:gap-4 mb-5">
+        {stats.map((stat, index) => {
+          const Card = stat.onClick ? "button" : "div";
+          return (
+            <Card
+              key={stat.key}
+              type={stat.onClick ? "button" : undefined}
+              onClick={stat.onClick}
+              className={stat.onClick ? "cursor-pointer hover:!border-orange-400" : undefined}
+              style={{ ...cardStyle(80 + index * 40), padding: "18px 18px", textAlign: "left", minWidth: 0 }}
             >
-              <ShieldCheck size={16} color="#fff" />
-            </div>
-            <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: C.textFaint }}>Staff</span>
-          </div>
-          <p style={{ fontSize: 36, fontWeight: 900, color: C.textPrimary, margin: "14px 0 2px", fontFamily: "Georgia, serif", letterSpacing: "-0.04em", lineHeight: 1 }}>
-            {totalAdmin}
-          </p>
-          <p style={{ fontSize: 11, color: C.textMuted, margin: 0, fontWeight: 600 }}>Total Admins</p>
-          <div style={{ marginTop: 14, height: 3, background: C.bgDeep, borderRadius: 4, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min(totalAdmin * 10, 100)}%`, background: C.orange, borderRadius: 4, transition: "width 1s ease" }} />
-          </div>
-        </div>
-
-        {/* Total Books */}
-        <div style={cardStyle(200)}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-            <div style={{ width: 40, height: 40, borderRadius: 12, background: C.bgDeep, border: `1.5px solid ${C.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <BookMarked size={16} color={C.textPrimary} />
-            </div>
-            <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: C.textFaint }}>Catalog</span>
-          </div>
-          <p style={{ fontSize: 36, fontWeight: 900, color: C.textPrimary, margin: "14px 0 2px", fontFamily: "Georgia, serif", letterSpacing: "-0.04em", lineHeight: 1 }}>
-            {totalBooks}
-          </p>
-          <p style={{ fontSize: 11, color: C.textMuted, margin: 0, fontWeight: 600 }}>Total Books</p>
-          <div style={{ marginTop: 14, height: 3, background: C.bgDeep, borderRadius: 4, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: totalBooks > 0 ? "100%" : "0%", background: `linear-gradient(90deg, ${C.dark}, ${C.orange})`, borderRadius: 4, transition: "width 1s ease" }} />
-          </div>
-        </div>
+              <span style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 6 }}>
+                <span style={{ width: 40, height: 40, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, ...stat.iconStyle }}>
+                  <stat.Icon size={16} color={stat.iconColor} />
+                </span>
+                <span style={{ fontSize: 8, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: C.textFaint }}>{stat.tag}</span>
+              </span>
+              <span style={{ display: "block", fontSize: 36, fontWeight: 900, color: C.textPrimary, margin: "14px 0 2px", fontFamily: "Georgia, serif", letterSpacing: "-0.04em", lineHeight: 1 }}>
+                {stat.value}
+              </span>
+              <span style={{ display: "block", fontSize: 11, color: C.textMuted, fontWeight: 600 }}>{stat.label}</span>
+              <span style={{ display: "block", marginTop: 14, height: 3, background: C.bgDeep, borderRadius: 4, overflow: "hidden" }}>
+                <span style={{ display: "block", height: "100%", width: `${stat.fill}%`, background: stat.bar, borderRadius: 4, transition: "width 1s ease" }} />
+              </span>
+            </Card>
+          );
+        })}
       </div>
 
       {/* ── Main content row ── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 300px", gap: 16, alignItems: "start" }}>
+      {/* Stacked on phones; the chart drops to its own line until there is room for three */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[1fr_1fr_300px] gap-4 items-start">
 
         {/* ── Quote card ── */}
         <div
@@ -328,12 +274,12 @@ const AdminDashboard = () => {
 
         {/* ── Donut chart ── */}
         <div
+          className="lg:col-span-2 xl:col-span-1"
           style={{
             ...cardStyle(380),
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gridRow: "span 2",
           }}
         >
           <div style={{ width: "100%", marginBottom: 16 }}>
@@ -377,53 +323,6 @@ const AdminDashboard = () => {
                 <span style={{ fontSize: 13, fontWeight: 800, color: C.textPrimary, fontFamily: "Georgia, serif" }}>{count}</span>
               </div>
             ))}
-          </div>
-        </div>
-
-        {/* ── Admin profile card ── */}
-        <div style={{ ...cardStyle(440), gridColumn: "span 2" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-            <div>
-              <p style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.25em", textTransform: "uppercase", color: C.textFaint, margin: 0 }}>Signed In</p>
-              <p style={{ fontSize: 14, fontWeight: 800, color: C.textPrimary, margin: "4px 0 0", fontFamily: "Georgia, serif" }}>Admin Profile</p>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 11px", background: "#f0fdf4", border: "1.5px solid #bbf7d0", borderRadius: 10 }}>
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: C.green, display: "inline-block", animation: "pulse 1.4s ease-in-out infinite" }} />
-              <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.15em", textTransform: "uppercase", color: "#15803d" }}>Online</span>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", background: C.bgDeep, borderRadius: 12, border: `1px solid ${C.border}` }}>
-            <div style={{ width: 52, height: 52, borderRadius: 14, overflow: "hidden", flexShrink: 0, border: `2px solid rgba(249,115,22,0.25)` }}>
-              {user?.avatar?.url ? (
-                <img src={user.avatar.url} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              ) : (
-                <div style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, ${C.orange}, ${C.orangeDeep})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ color: "#fff", fontSize: 18, fontWeight: 900, fontFamily: "Georgia, serif" }}>{initials}</span>
-                </div>
-              )}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: C.orange, margin: "0 0 3px" }}>Administrator</p>
-              <h2 style={{ fontSize: 16, fontWeight: 900, color: C.textPrimary, fontFamily: "Georgia, serif", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {user?.name || "Administrator"}
-              </h2>
-              <p style={{ fontSize: 11, color: C.textMuted, margin: "2px 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user?.email}</p>
-            </div>
-
-            {/* Quick stat chips */}
-            <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-              {[
-                { val: totalUsers,    label: "Users",  color: C.textPrimary },
-                { val: totalBooks,    label: "Books",  color: C.orange },
-                { val: totalBorrowed, label: "Active", color: "#6366f1" },
-              ].map(({ val, label, color }) => (
-                <div key={label} style={{ padding: "8px 14px", background: C.bgCard, border: `1.5px solid ${C.border}`, borderRadius: 10, textAlign: "center" }}>
-                  <p style={{ fontSize: 16, fontWeight: 900, color, fontFamily: "Georgia, serif", margin: 0, lineHeight: 1 }}>{val}</p>
-                  <p style={{ fontSize: 8, color: C.textFaint, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", margin: "3px 0 0" }}>{label}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
 

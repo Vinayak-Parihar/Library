@@ -19,6 +19,12 @@ import {
   listImports,
   previewImport,
 } from "../controllers/importController.js";
+import {
+  approveProfileRequest,
+  countProfileRequests,
+  listProfileRequests,
+  rejectProfileRequest,
+} from "../controllers/profileRequestController.js";
 
 import {
   isAuthenticated,
@@ -54,6 +60,12 @@ router.post("/students/import/:id/commit", commitImport);
 
 // ✉️ Send setup emails to many students
 router.post("/students/invite", queueInvites);
+
+// ✏️ Changes students have asked for
+router.get("/profile-requests", listProfileRequests);
+router.get("/profile-requests/counts", countProfileRequests);
+router.post("/profile-requests/:id/approve", approveProfileRequest);
+router.post("/profile-requests/:id/reject", rejectProfileRequest);
 
 router.get("/students/:id", getStudent);
 router.put("/students/:id", updateStudent);

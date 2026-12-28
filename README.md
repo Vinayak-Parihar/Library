@@ -14,6 +14,7 @@ A full-stack Library Management System built with React, Node.js/Express and MyS
 
 - ✅ **User Authentication** — Secure login using JWT (JSON Web Token); there is no public sign-up
 - ✅ **Admin-Managed Students** — Create one by one or import from Excel / CSV; students set their own password from an emailed link
+- ✅ **Change Requests** — Students edit their own details (not the Library Number); nothing changes until an Admin approves
 - ✅ **Role-Based Authorization** — Admin & Member access levels
 - ✅ **Forgot & Reset Password** — Single-use links that expire in 10 minutes
 - ✅ **CRUD Operations** — Add, Delete, and Fetch Books with MySQL
@@ -183,6 +184,8 @@ npm run test:e2e  # full API test; needs MySQL/MariaDB and drops the database sh
 | POST | `/login` | Login (rate limited) |
 | GET | `/logout` | Logout user |
 | GET | `/me` | Get logged in user |
+| GET | `/me/profile` | Your own full details and latest change request |
+| POST | `/me/profile/request` | Ask to change your details (students) |
 | POST | `/password/forgot` | Email a reset link (10 minutes, single use) |
 | PUT | `/password/reset/:token` | Reset password |
 | PUT | `/password/setup/:token` | New student's first password (72 hours, single use) |
@@ -230,6 +233,9 @@ Admins manage categories from the **Categories** page in the sidebar. Nine defau
 | POST | `/students/import/preview` | Upload and check a file (nothing is saved to users) |
 | POST | `/students/import/:id/commit` | Import the rows that passed |
 | GET | `/students/import`, `/students/import/:id` | Import history and row errors |
+| GET | `/profile-requests?status=pending&page=1&limit=10&search=` | One page of change requests: `pending` (default), `approved` or `rejected`; 5, 10, 25, 50 or 100 per page |
+| GET | `/profile-requests/counts` | How many requests are in each state |
+| POST | `/profile-requests/:id/approve`, `/reject` | Save the change, or refuse it with an optional reason |
 
 All of these need a logged-in Admin. Students cannot be deleted, only deactivated, so borrow and visit history is kept.
 

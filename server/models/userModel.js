@@ -56,9 +56,9 @@ class User extends Model {
     };
   }
 
-  // Full student profile, for Admin-only student management responses.
-  // Date of birth, blood group, mobile and address are not in toJSON().
-  adminJSON() {
+  // Every personal detail. Only for the person themselves (GET /auth/me/profile)
+  // and the Admin: date of birth, blood group, mobile and address are not in toJSON().
+  profileJSON() {
     const v = this.get();
     return {
       ...this.toJSON(),
@@ -66,6 +66,14 @@ class User extends Model {
       bloodGroup: v.bloodGroup ?? null,
       mobile: v.mobile ?? null,
       address: v.address ?? null,
+    };
+  }
+
+  // Admin-only student management responses: the profile plus invite progress
+  adminJSON() {
+    const v = this.get();
+    return {
+      ...this.profileJSON(),
       inviteQueuedAt: v.inviteQueuedAt ?? null,
       inviteSentAt: v.inviteSentAt ?? null,
       inviteError: v.inviteError ?? null,

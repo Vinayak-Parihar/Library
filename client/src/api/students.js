@@ -22,3 +22,10 @@ export const fetchImports = () => api.get("/students/import").then(data);
 export const fetchImport = (id) => api.get(`/students/import/${id}`).then(data);
 export const fetchImportTemplate = () =>
   api.get("/students/import/template", { responseType: "blob" }).then(data);
+
+// Changes students have asked for
+// params: { status, page, limit, search }
+export const fetchProfileRequests = (params) => api.get("/profile-requests", { params }).then(data);
+export const fetchProfileRequestCounts = () => api.get("/profile-requests/counts").then(data);
+export const approveProfileRequest = (id) => api.post(`/profile-requests/${id}/approve`).then(data);
+export const rejectProfileRequest = (id, note) => api.post(`/profile-requests/${id}/reject`, { note }).then(data);
