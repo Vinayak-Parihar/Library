@@ -102,8 +102,8 @@ Create a `config/config.env` file:
 PORT=4000
 NODE_ENV=development
 JWT_SECRET=your_jwt_secret
-JWT_EXPIRES=7d
-COOKIE_EXPIRES=7
+JWT_EXPIRES=90d
+COOKIE_EXPIRES=90
 FRONTEND_URL=http://localhost:5173
 
 # MySQL: the database is created automatically if it does not exist

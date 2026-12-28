@@ -61,8 +61,8 @@ Hostinger pre-fills the keys from `.env.example`. Fill in:
 | `NODE_ENV` | `production` |
 | `FRONTEND_URL` | `https://pcmcs.in,https://www.pcmcs.in` |
 | `JWT_SECRET` | a long random string (32+ characters) |
-| `JWT_EXPIRES` | `7d` |
-| `COOKIE_EXPIRES` | `7` |
+| `JWT_EXPIRES` | `90d` (how long a login lasts) |
+| `COOKIE_EXPIRES` | `90` (days; keep it the same as `JWT_EXPIRES`) |
 | `DATABASE_URL` | `mysql://USER:PASSWORD@HOST:3306/DBNAME` (or set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) |
 | `BOOTSTRAP_ADMIN_EMAIL` | the first admin's email (first deploy only) |
 | `BOOTSTRAP_ADMIN_PASSWORD` | at least 8 characters (first deploy only) |
@@ -103,6 +103,8 @@ Website dashboard → **Connect domain** → `pcmcs.in`.
 - Create one test student with your own email first, and check that the setup link arrives and works.
 - After an import, click **Send invites**. Emails go out a few at a time, up to the daily limit.
 - The in-app QR scanner works now (HTTPS).
+- Students can add the scanner to their home screen: the dashboard on a phone shows how.
+  Check it on one Android phone and one iPhone.
 
 ## Moving existing local data (optional)
 

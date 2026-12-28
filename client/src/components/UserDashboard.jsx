@@ -5,6 +5,7 @@ import { DoorClosed, DoorOpen, LogIn, LogOut, Timer } from "lucide-react";
 import {
   LIBRARY_SCANNED, errorMessage, fetchMyLibrary, formatDate, formatDuration, formatTime, hoursText, to12h,
 } from "../api/library";
+import InstallCard from "./InstallCard";
 
 const CARD = "rounded-2xl bg-white border-[1.5px] border-[#e8ddd0]";
 const LABEL = "text-[10px] font-bold tracking-[0.2em] uppercase text-[#a89070]";
@@ -57,6 +58,8 @@ const UserDashboard = () => {
       <p className="text-[11px] text-[#a89070] mt-1 mb-6">
         {data ? `${formatDate(data.status.date)} · ${libraryText(data.status)}` : "Loading…"}
       </p>
+
+      <InstallCard />
 
       {data && (
         <div className={`rounded-2xl border-[1.5px] p-5 mb-4 flex items-center gap-4 ${inside ? "bg-green-50 border-green-200" : "bg-white border-[#e8ddd0]"}`}>

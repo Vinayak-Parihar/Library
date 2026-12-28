@@ -15,14 +15,13 @@ const Login = () => {
   const dispatch = useDispatch();
   const { loading, error, message } = useSelector((state) => state.auth);
 
-  // ✅ Handle login and redirect in one place
+  // GuestRoute (App.jsx) redirects once the login succeeds, honouring ?next=
   const handleLogin = async (e) => {
     e.preventDefault();
     if (loading) return;
     const data = await dispatch(loginUser({ email, password }));
     if (data?.user) {
       toast.success(data.message || "Logged in successfully!");
-      window.location.href = data.user.role === "admin" ? "/admin/dashboard" : "/dashboard";
     }
   };
 

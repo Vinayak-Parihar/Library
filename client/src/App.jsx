@@ -12,6 +12,7 @@ import ResetPassword from './pages/ResetPassword';
 import SetPassword from './pages/SetPassword';
 import LandingPage from './pages/LandingPage';
 import Scan from './pages/Scan';
+import { safeNext } from './utils/safeNext';
 
 // FIX: All guards read `initializing` and return null (blank) while getUser()
 // is still in flight. Without this, a logged-in user hitting refresh briefly
@@ -27,12 +28,6 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to={`/login?next=${next}`} replace />;
   }
   return children;
-};
-
-// Only same-site paths, so ?next= cannot send anyone to another website
-const safeNext = (search) => {
-  const next = new URLSearchParams(search).get('next');
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : null;
 };
 
 const AdminRoute = ({ children }) => {
