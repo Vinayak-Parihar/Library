@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import Sidebar from "../layout/SideBar";
 import UserDashboard from '../components/UserDashboard';
 import AdminDashboard from '../components/AdminDashBoard';
+import ComingSoon from '../components/ComingSoon';
 import BookManagement from '../components/BookManagement';
 import Catalog from '../components/Catalog';
 import Users from '../components/Users';
@@ -14,6 +15,13 @@ import CategoryManagement from '../components/CategoryManagement';
 import LibraryVisits from '../components/LibraryVisits';
 import LibraryCheckIn from '../components/LibraryCheckIn';
 import ProfileRequests from '../components/ProfileRequests';
+
+// Pages students cannot use yet; delete an entry to open that page to them
+const COMING_SOON = {
+  books: { tag: "Browse", title: "Library Catalog" },
+  ai: { tag: "AI Powered", title: "Book Recommendations" },
+  "my borrowed books": { tag: "Personal", title: "My Borrowed Books" },
+};
 
 const Home = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -67,6 +75,9 @@ const Home = () => {
         {/* CONTENT — no extra padding; each component owns its own */}
         <div className="flex-1 min-h-0">
           {(() => {
+            if (user?.role === "user" && COMING_SOON[selectedComponent]) {
+              return <ComingSoon key={selectedComponent} {...COMING_SOON[selectedComponent]} />;
+            }
             switch (selectedComponent) {
               case "dashboard":
                 return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} onOpenVisits={() => selectFromSidebar("visits")} />;
