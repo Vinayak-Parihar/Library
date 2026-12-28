@@ -4,6 +4,7 @@ import { logoutUser } from "../store/slices/authSlice";
 import { Bell, LogOut, User, Trash2, ScanLine } from "lucide-react";
 import toast from "react-hot-toast";
 import ScanModal from "../components/ScanModal";
+import InstallMenuItem from "../components/InstallMenuItem";
 import { canUseCamera } from "../api/library";
 import { useNavigate } from "react-router-dom";
 import ProfilePopup from "../popups/ProfilePopup";
@@ -374,6 +375,8 @@ const Header = () => {
                         <span style={{ fontSize: 12, fontWeight: 600, color: "#4a3728" }}>{label}</span>
                       </button>
                     ))}
+                    {/* The installed app is the scanner, so only students get it */}
+                    {user?.role === "user" && <InstallMenuItem onInstall={() => setProfileOpen(false)} />}
                   </div>
 
                   <div style={{ padding: 6, borderTop: "1px solid #e8ddd0" }}>

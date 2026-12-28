@@ -1,16 +1,16 @@
 // Student dashboard: how to put the scanner on the phone's home screen
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useState } from "react";
 import { Smartphone, X } from "lucide-react";
-import { install, installOffer, isInstalledApp, phoneType, subscribeInstall } from "../utils/install";
+import useInstall from "../hooks/useInstall";
+import { install } from "../utils/install";
 
 const DISMISSED = "installCardDismissed";
 
 const InstallCard = () => {
-  const offer = useSyncExternalStore(subscribeInstall, installOffer);
+  const { available, offer, phone, steps } = useInstall();
   const [hidden, setHidden] = useState(() => localStorage.getItem(DISMISSED) === "true");
-  const phone = phoneType();
 
-  if (hidden || !phone || isInstalledApp()) return null;
+  if (hidden || !phone || !available) return null; // computers use the profile menu
 
   const dismiss = () => {
     localStorage.setItem(DISMISSED, "true");
@@ -23,13 +23,9 @@ const InstallCard = () => {
       <div>
         <p className="m-0 text-[13px] font-extrabold text-[#2d1f0e]">Scan faster from your home screen</p>
         <p className="m-0 mt-1 text-[12px] text-[#6b563c]">
-          {phone === "ios"
-            ? "Tap the Share button, then “Add to Home Screen”. Keep “Open as Web App” on if you see it."
-            : offer
-            ? "Add the scanner as an app. It opens straight to the camera."
-            : "Open your browser’s ⋮ menu, then tap “Add to Home screen” or “Install app”."}
+          {offer ? "Add the scanner as an app. It opens straight to the camera." : steps}
         </p>
-        {phone === "android" && offer && (
+        {offer && (
           <button
             type="button"
             onClick={async () => (await install()) && dismiss()}
