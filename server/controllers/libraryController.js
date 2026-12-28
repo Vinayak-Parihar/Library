@@ -4,9 +4,14 @@ import catchAsyncErrors from "../middlewares/catchAsyncErrors.js";
 import ErrorHandler from "../middlewares/errorMiddleware.js";
 import { User, LibraryVisit, LibraryHoliday } from "../models/index.js";
 import { parseId } from "../utils/parseId.js";
-import { libraryStatus, istParts, SCHEDULE, to12h } from "../utils/libraryHours.js";
+import { libraryStatus, istParts, parseSchedule, to12h } from "../utils/libraryHours.js";
 import {
   closeStaleVisits,
+  getSchedule,
+  saveSchedule,
+  getClosedEarly,
+  closeForToday,
+  reopenToday,
   getQrToken,
   rotateQrToken,
   isValidQrToken,
@@ -30,8 +35,12 @@ const userInclude = {
 
 const currentStatus = async (now = new Date()) => {
   const { date } = istParts(now);
-  const holidays = await LibraryHoliday.findAll({ where: { date } });
-  return { ...libraryStatus(now, holidays.map((h) => h.toJSON())), schedule: SCHEDULE };
+  const [holidays, schedule, early] = await Promise.all([
+    LibraryHoliday.findAll({ where: { date } }),
+    getSchedule(),
+    getClosedEarly(),
+  ]);
+  return { ...libraryStatus(now, holidays.map((h) => h.toJSON()), schedule, early), schedule };
 };
 
 // ─── Public: opening hours for the landing page (no login) ──────────────────
@@ -79,6 +88,9 @@ export const scan = catchAsyncErrors(async (req, res, next) => {
     if (!status.open) {
       if (status.holiday) {
         throw new ErrorHandler(`The library is closed today (${status.holiday.reason}).`, 400);
+      }
+      if (status.closedEarly) {
+        throw new ErrorHandler(`The library closed early today, at ${to12h(status.closedEarly)}.`, 400);
       }
       const h = status.hours;
       throw new ErrorHandler(
@@ -171,6 +183,37 @@ export const getQr = catchAsyncErrors(async (req, res) => {
 export const rotateQr = catchAsyncErrors(async (req, res) => {
   const token = await rotateQrToken();
   res.status(200).json({ success: true, token, message: "New QR code created. Print it and replace the old one." });
+});
+
+// ─── Admin: weekly opening hours ────────────────────────────────────────────
+export const updateHours = catchAsyncErrors(async (req, res, next) => {
+  const { schedule, errors } = parseSchedule(req.body?.schedule);
+  if (errors.length) return next(new ErrorHandler(errors.join(". "), 400));
+
+  const checkedOut = await saveSchedule(schedule);
+  const message = checkedOut
+    ? `Opening hours saved. Checked out ${checkedOut} student${checkedOut === 1 ? "" : "s"} who were inside.`
+    : "Opening hours saved";
+  res.status(200).json({ success: true, message, schedule, checkedOut });
+});
+
+// ─── Admin: close early today, or undo it ───────────────────────────────────
+export const closeLibrary = catchAsyncErrors(async (req, res, next) => {
+  const now = new Date();
+  const status = await currentStatus(now);
+  if (status.over) return next(new ErrorHandler("The library is already closed today", 400));
+  if (status.closedEarly) return next(new ErrorHandler("The library is already closed", 400));
+
+  const checkedOut = await closeForToday(now);
+  const message = checkedOut
+    ? `Library closed. Checked out ${checkedOut} student${checkedOut === 1 ? "" : "s"}.`
+    : "Library closed. No one was inside.";
+  res.status(200).json({ success: true, message, checkedOut });
+});
+
+export const reopenLibrary = catchAsyncErrors(async (req, res) => {
+  await reopenToday();
+  res.status(200).json({ success: true, message: "Library reopened. Students can check in again." });
 });
 
 // ─── Holidays ───────────────────────────────────────────────────────────────

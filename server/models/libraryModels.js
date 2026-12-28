@@ -39,7 +39,7 @@ LibraryVisit.init(
   }
 );
 
-// Days the library is closed besides Sundays
+// Days the library is closed besides its weekly closed days
 export class LibraryHoliday extends Model {
   toJSON() {
     const v = this.get();
@@ -65,7 +65,7 @@ LibraryHoliday.init(
   }
 );
 
-// Small key/value store; holds the secret printed in the door QR code
+// Small key/value store: the door QR secret, the opening hours, an early closing
 export class AppSetting extends Model {}
 
 AppSetting.init(

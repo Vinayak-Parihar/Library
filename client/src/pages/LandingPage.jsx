@@ -5,7 +5,7 @@ import {
   Clock, Library, Newspaper, MonitorSmartphone, Search, BookCopy, Repeat, Sparkles, FileQuestion,
   Wifi, IdCard, HandHeart, ShieldCheck, Armchair, UserRound, ChevronDown, CalendarOff,
 } from "lucide-react";
-import { fetchPublicStatus, hoursText, formatDate, DAY_NAMES } from "../api/library";
+import { fetchPublicStatus, hoursText, formatDate, DAY_NAMES, groupHours, dayRange, to12h } from "../api/library";
 import Brand, { CollegeLogo } from "../components/Brand";
 import { COLLEGE_NAME } from "../constants/college";
 
@@ -129,7 +129,7 @@ const HoursCard = ({ data, compact = false }) => {
       </div>
       <p className="text-[12px] text-[#a89070] mb-1">Today</p>
       <p className="text-[22px] text-[#2d1f0e] font-serif mb-5">
-        {status.holiday ? `Holiday: ${status.holiday.reason}` : status.hours ? hoursText(status.hours) : "Closed"}
+        {status.holiday ? `Holiday: ${status.holiday.reason}` : status.closedEarly ? `Closed early, at ${to12h(status.closedEarly)}` : status.hours ? hoursText(status.hours) : "Closed"}
       </p>
       <ul className="space-y-1.5 text-[13px]">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => {
@@ -398,12 +398,16 @@ const LandingPage = () => {
             <h4 className="text-[10px] uppercase tracking-[0.25em] font-bold text-gray-500 mb-5">Library hours</h4>
             {hours ? (
               <ul className="space-y-2 text-[13px]">
-                <li className="flex justify-between"><span>Monday to Friday</span><span className="text-white">{hoursText(hours.status.schedule[1])}</span></li>
-                <li className="flex justify-between"><span>Saturday</span><span className="text-white">{hoursText(hours.status.schedule[6])}</span></li>
-                <li className="flex justify-between"><span>Sunday and holidays</span><span className="text-red-400">Closed</span></li>
+                {groupHours(hours.status.schedule).map((group) => (
+                  <li key={group.from} className="flex justify-between gap-3">
+                    <span>{dayRange(group)}</span>
+                    <span className={group.text ? "text-white text-right" : "text-red-400"}>{group.text ?? "Closed"}</span>
+                  </li>
+                ))}
+                <li className="flex justify-between"><span>Holidays</span><span className="text-red-400">Closed</span></li>
               </ul>
             ) : (
-              <p className="text-[13px]">Monday to Saturday. Closed on Sundays and holidays.</p>
+              <p className="text-[13px]">Closed on holidays.</p>
             )}
             <div className="flex gap-2 mt-6">
               <Link to="/login" className="flex-1 text-center text-[12px] font-semibold border border-white/15 hover:border-white/40 text-white rounded-full py-2.5">Sign in</Link>

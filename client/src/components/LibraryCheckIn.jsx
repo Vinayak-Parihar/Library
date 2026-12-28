@@ -7,6 +7,7 @@ import {
   canUseCamera,
   fetchMyLibrary,
   errorMessage,
+  to12h,
   formatTime,
   formatDate,
   formatDuration,
@@ -103,6 +104,8 @@ const LibraryCheckIn = () => {
           <p className="text-[12px] text-[#a89070] mb-4">
             {status.holiday
               ? `Holiday today: ${status.holiday.reason}`
+              : status.closedEarly
+              ? `Closed early today, at ${to12h(status.closedEarly)}`
               : status.hours
               ? `Today: ${hoursText(status.hours, " to ")}`
               : "Closed today"}

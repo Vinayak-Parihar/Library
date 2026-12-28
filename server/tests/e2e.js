@@ -671,7 +671,8 @@ const run = async () => {
     ["GET", "/api/borrow/overdue"], ["GET", "/api/borrow/stats"], ["GET", "/api/borrow/all"],
     ["GET", "/api/library/visits"], ["POST", "/api/library/visits/1/checkout"],
     ["GET", "/api/library/qr"], ["POST", "/api/library/qr/rotate"],
-    ["POST", "/api/library/holidays"], ["DELETE", "/api/library/holidays/1"],
+    ["POST", "/api/library/holidays"], ["DELETE", "/api/library/holidays/1"], ["PUT", "/api/library/hours"],
+    ["POST", "/api/library/close"], ["DELETE", "/api/library/close"],
   ];
   await check(`a student gets 403 on all ${adminApis.length} admin APIs; a visitor gets 401`, async () => {
     for (const [method, url] of adminApis) {
@@ -730,6 +731,54 @@ const run = async () => {
     expect(await admin("DELETE", `/api/library/holidays/${holiday.id}`), 200);
     for (const who of [admin, studentA]) expect(await who("GET", "/api/notifications"), 200);
     expect(await studentA("PUT", "/api/notifications/mark-read"), 200);
+  });
+  await check("an Admin changes the opening hours; a student left inside a closed day is checked out", async () => {
+    const hours = () => guest("GET", "/api/library/status").then((r) => expect(r, 200).status.schedule);
+    const save = (schedule) => admin("PUT", "/api/library/hours", { schedule });
+    const original = await hours();
+    const allDay = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, { open: "00:00", close: "23:59" }]));
+    expect(await save(allDay), 200, /saved/);
+    assert.deepEqual(await hours(), allDay);
+    expect(await save({ 1: { open: "17:00", close: "10:00" } }), 400, /Monday/);
+    assert.deepEqual(await hours(), allDay);
+
+    const india = new Date(Date.now() + 5.5 * 3600 * 1000);
+    await sql(
+      "INSERT INTO library_visits (userId, visitDate, checkInAt, createdAt, updatedAt) VALUES (?, ?, UTC_TIMESTAMP(), NOW(), NOW())",
+      [studentAId, india.toISOString().slice(0, 10)]
+    );
+    const todayClosed = { ...allDay };
+    delete todayClosed[india.getUTCDay()];
+    assert.equal(expect(await save(todayClosed), 200, /Checked out 1 student/).checkedOut, 1);
+    assert.equal(expect(await studentA("GET", "/api/library/me"), 200).current, null);
+
+    expect(await save(original), 200);
+    assert.deepEqual(await hours(), original);
+  });
+  await check("an Admin closes the library early: students inside are checked out until it reopens", async () => {
+    const status = () => guest("GET", "/api/library/status").then((r) => expect(r, 200).status);
+    const original = (await status()).schedule;
+    const allDay = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, { open: "00:00", close: "23:59" }]));
+    expect(await admin("PUT", "/api/library/hours", { schedule: allDay }), 200);
+    await sql("DELETE FROM library_holidays");
+
+    const india = new Date(Date.now() + 5.5 * 3600 * 1000);
+    await sql(
+      "INSERT INTO library_visits (userId, visitDate, checkInAt, createdAt, updatedAt) VALUES (?, ?, UTC_TIMESTAMP(), NOW(), NOW())",
+      [studentAId, india.toISOString().slice(0, 10)]
+    );
+    assert.equal(expect(await admin("POST", "/api/library/close"), 200, /Checked out 1 student/).checkedOut, 1);
+    assert.equal(expect(await studentA("GET", "/api/library/me"), 200).current, null);
+    const closed = await status();
+    assert.equal(closed.open, false);
+    assert.match(closed.closedEarly, /^\d\d:\d\d$/);
+    const { token } = expect(await admin("GET", "/api/library/qr"), 200);
+    expect(await studentA("POST", "/api/library/scan", { token }), 400, /closed early/);
+    expect(await admin("POST", "/api/library/close"), 400, /already/);
+
+    expect(await admin("DELETE", "/api/library/close"), 200, /reopened/);
+    assert.equal((await status()).open, true);
+    expect(await admin("PUT", "/api/library/hours", { schedule: original }), 200);
   });
   await check("Add New Admin and the create-admin command still work", async () => {
     expect(

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { COLLEGE_NAME } from "../constants/college";
 import { fetchProfileRequestCounts } from "../api/students";
+import CloseLibraryButton from "./CloseLibraryButton";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, LineElement, PointElement, ArcElement);
 
@@ -160,6 +161,7 @@ const AdminDashboard = ({ onOpenRequests }) => {
           </p>
         </div>
 
+        <CloseLibraryButton />
       </div>
 
       {/* ── Stat cards: one row on wide screens, fewer columns as the screen narrows ── */}
