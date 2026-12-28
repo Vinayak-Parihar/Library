@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import mysql from "mysql2/promise";
 import { config } from "dotenv";
 
@@ -778,6 +779,36 @@ const run = async () => {
 
     expect(await admin("DELETE", "/api/library/close"), 200, /reopened/);
     assert.equal((await status()).open, true);
+    expect(await admin("PUT", "/api/library/hours", { schedule: original }), 200);
+  });
+  await check("students who scan at the same moment all get in; a double scan opens one visit", async () => {
+    const original = expect(await guest("GET", "/api/library/status"), 200).status.schedule;
+    const allDay = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, { open: "00:00", close: "23:59" }]));
+    expect(await admin("PUT", "/api/library/hours", { schedule: allDay }), 200);
+    const { token } = expect(await admin("GET", "/api/library/qr"), 200);
+
+    // New students and an empty visit list: what the first day looks like
+    const students = [];
+    for (let n = 0; n < 40; n++) {
+      const { insertId } = await sql(
+        "INSERT INTO users (name, email, role, accountVerified, libraryNo, isActive, passwordSetAt, createdAt, updatedAt) VALUES (?, ?, 'user', 1, ?, 1, NOW(), NOW(), NOW())",
+        [`Rush Student ${n}`, `rush${n}@example.com`, `R-${n}`]
+      );
+      students.push(client(jwt.sign({ id: insertId }, process.env.JWT_SECRET, { expiresIn: "5m" })));
+    }
+    const scan = (as) => as("POST", "/api/library/scan", { token });
+    await sql("DELETE FROM library_visits");
+    const rush = await Promise.all(students.map(scan));
+    assert.deepEqual(rush.filter((r) => r.status !== 200).map((r) => r.data.message), []);
+    assert.equal((await sql("SELECT COUNT(*) AS n FROM library_visits WHERE checkOutAt IS NULL"))[0].n, 40);
+
+    await sql("DELETE FROM library_visits");
+    const twice = await Promise.all([scan(students[0]), scan(students[0])]);
+    assert.deepEqual(twice.map((r) => r.status).sort(), [200, 429]);
+    assert.equal((await sql("SELECT COUNT(*) AS n FROM library_visits"))[0].n, 1);
+
+    await sql("DELETE FROM library_visits");
+    await sql("DELETE FROM users WHERE libraryNo LIKE 'R-%'");
     expect(await admin("PUT", "/api/library/hours", { schedule: original }), 200);
   });
   await check("Add New Admin and the create-admin command still work", async () => {

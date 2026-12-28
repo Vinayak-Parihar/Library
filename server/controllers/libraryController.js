@@ -52,6 +52,17 @@ export const publicStatus = catchAsyncErrors(async (req, res) => {
   res.status(200).json({ success: true, status, holidays });
 });
 
+// The database may cancel one of two writes that collide. Nothing was saved, so run it again
+const retryDeadlock = async (work, tries = 3) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await work();
+    } catch (error) {
+      if (attempt >= tries || error.parent?.code !== "ER_LOCK_DEADLOCK") throw error;
+    }
+  }
+};
+
 // ─── Student: scan the door QR ──────────────────────────────────────────────
 export const scan = catchAsyncErrors(async (req, res, next) => {
   if (req.user.role !== "user") {
@@ -62,26 +73,26 @@ export const scan = catchAsyncErrors(async (req, res, next) => {
   }
 
   const now = new Date();
-  await closeStaleVisits(now);
+  await closeStaleVisits(now, req.user.id); // the minute job looks after everyone else
   const status = await currentStatus(now);
 
-  const result = await sequelize.transaction(async (t) => {
+  const scanInTransaction = () => sequelize.transaction(async (t) => {
     // Lock the student's row so two scans at once cannot open two visits
     await User.findByPk(req.user.id, { transaction: t, lock: t.LOCK.UPDATE });
 
-    const open = await LibraryVisit.findOne({
-      where: { userId: req.user.id, checkOutAt: null },
-      transaction: t,
-      lock: t.LOCK.UPDATE,
-    });
+    // Not locked on purpose: the student row above already makes their scans wait
+    // for each other, and locking "no visit yet" makes different students deadlock
+    const open = await LibraryVisit.findOne({ where: { userId: req.user.id, checkOutAt: null }, transaction: t });
 
     if (open) {
       if (now - open.checkInAt < DOUBLE_SCAN_MS) {
         throw new ErrorHandler("You checked in less than a minute ago. Scan again when you leave.", 429);
       }
-      open.checkOutAt = now;
-      open.checkOutMethod = "scan";
-      await open.save({ transaction: t });
+      // Only if still open: the Admin or closing time may have just checked them out
+      const leaving = { checkOutAt: now, checkOutMethod: "scan" };
+      const [count] = await LibraryVisit.update(leaving, { where: { id: open.id, checkOutAt: null }, transaction: t });
+      if (!count) throw new ErrorHandler("You have just been checked out already.", 409);
+      open.set(leaving);
       return { action: "checked_out", visit: open, message: "Checked out. See you again!" };
     }
 
@@ -114,6 +125,7 @@ export const scan = catchAsyncErrors(async (req, res, next) => {
     );
     return { action: "checked_in", visit, message: "Checked in. Welcome to the library!" };
   });
+  const result = await retryDeadlock(scanInTransaction);
 
   res.status(200).json({ success: true, ...result });
 });
