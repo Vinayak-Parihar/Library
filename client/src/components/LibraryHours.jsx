@@ -2,7 +2,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Clock, Pencil, X } from "lucide-react";
-import { DAY_NAMES, WEEK, errorMessage, hoursText, updateHours } from "../api/library";
+import { DAY_NAMES, WEEK, errorMessage, updateHours } from "../api/library";
+import HoursRow from "./HoursRow";
 
 const TIME_INPUT = "h-9 px-2 rounded-lg bg-[#faf6f0] border border-[#e8ddd0] text-[12px] text-[#2d1f0e] outline-none focus:border-orange-400";
 const rowError = ({ isOpen, open, close }) => {
@@ -114,12 +115,7 @@ const LibraryHours = ({ schedule, onSaved }) => {
       </div>
       <ul className="m-0 p-0 list-none space-y-1 text-[11px]">
         {WEEK.map((day) => (
-          <li key={day} className="flex justify-between gap-2">
-            <span className="text-[#a89070]">{DAY_NAMES[day]}</span>
-            <span className={schedule[day] ? "text-[#2d1f0e] font-semibold" : "text-red-500 font-semibold"}>
-              {schedule[day] ? hoursText(schedule[day]) : "Closed"}
-            </span>
-          </li>
+          <HoursRow key={day} day={day} hours={schedule[day]} />
         ))}
       </ul>
       {editing && <HoursEditor schedule={schedule} onClose={() => setEditing(false)} onSaved={onSaved} />}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ScanLine, LogIn, Clock, CalendarOff, DoorOpen, DoorClosed, Smartphone } from "lucide-react";
 import ScanModal from "./ScanModal";
+import HoursRow from "./HoursRow";
 import {
   LIBRARY_SCANNED,
   canUseCamera,
@@ -11,7 +12,6 @@ import {
   formatTime,
   formatDate,
   formatDuration,
-  DAY_NAMES,
   hoursText,
 } from "../api/library";
 
@@ -111,15 +111,9 @@ const LibraryCheckIn = () => {
               : "Closed today"}
           </p>
           <ul className="space-y-1 text-[11px]">
-            {[1, 2, 3, 4, 5, 6, 0].map((d) => {
-              const h = status.schedule[d];
-              return (
-                <li key={d} className="flex justify-between">
-                  <span className="text-[#a89070]">{DAY_NAMES[d]}</span>
-                  <span className={h ? "text-[#2d1f0e] font-semibold" : "text-red-500 font-semibold"}>{h ? hoursText(h) : "Closed"}</span>
-                </li>
-              );
-            })}
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <HoursRow key={d} day={d} hours={status.schedule[d]} />
+            ))}
           </ul>
         </div>
       </div>

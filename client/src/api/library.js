@@ -64,6 +64,7 @@ export const formatDuration = (from, to) => {
 };
 export const todayIST = () =>
   new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+export const todayWeekday = () => new Date(`${todayIST()}T00:00:00Z`).getUTCDay(); // 0 = Sunday
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 

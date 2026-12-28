@@ -5,8 +5,9 @@ import {
   Clock, Library, Newspaper, MonitorSmartphone, Search, BookCopy, Repeat, Sparkles, FileQuestion,
   Wifi, IdCard, HandHeart, ShieldCheck, Armchair, UserRound, ChevronDown, CalendarOff,
 } from "lucide-react";
-import { fetchPublicStatus, hoursText, formatDate, DAY_NAMES, groupHours, dayRange, to12h } from "../api/library";
+import { fetchPublicStatus, hoursText, formatDate, groupHours, dayRange, to12h } from "../api/library";
 import Brand, { CollegeLogo } from "../components/Brand";
+import HoursRow from "../components/HoursRow";
 import { COLLEGE_NAME } from "../constants/college";
 
 // Facts below come from the college website (library page, collection table as on 25 Nov 2023).
@@ -132,15 +133,9 @@ const HoursCard = ({ data, compact = false }) => {
         {status.holiday ? `Holiday: ${status.holiday.reason}` : status.closedEarly ? `Closed early, at ${to12h(status.closedEarly)}` : status.hours ? hoursText(status.hours) : "Closed"}
       </p>
       <ul className="space-y-1.5 text-[13px]">
-        {[1, 2, 3, 4, 5, 6, 0].map((d) => {
-          const h = status.schedule[d];
-          return (
-            <li key={d} className="flex justify-between">
-              <span className="text-[#a89070]">{DAY_NAMES[d]}</span>
-              <span className={h ? "text-[#2d1f0e] font-medium" : "text-red-500 font-medium"}>{h ? hoursText(h) : "Closed"}</span>
-            </li>
-          );
-        })}
+        {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+          <HoursRow key={d} day={d} hours={status.schedule[d]} weight="font-medium" />
+        ))}
       </ul>
       {!compact && holidays.length > 0 && (
         <div className="mt-5 pt-4 border-t border-[#f0e6d8]">
