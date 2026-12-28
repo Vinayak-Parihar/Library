@@ -1,57 +1,4 @@
-export function generateVerificationOtpEmailTemplate(verificationCode) {
-  return `
-  <div style="background:#f4f6f8;padding:40px 0;font-family:Arial,Helvetica,sans-serif;">
-    
-    <div style="max-width:600px;margin:auto;background:#ffffff;border-radius:8px;
-    padding:40px;border:1px solid #e6e6e6;text-align:center">
-
-      <h2 style="color:#333;margin-bottom:10px;">
-        Email Verification
-      </h2>
-
-      <p style="color:#555;font-size:15px;">
-        Thank you for signing up. Please use the verification code below to verify your email address.
-      </p>
-
-      <div style="margin:30px 0;">
-        <span style="
-          display:inline-block;
-          font-size:32px;
-          letter-spacing:6px;
-          font-weight:bold;
-          color:#2c3e50;
-          background:#f1f3f5;
-          padding:15px 25px;
-          border-radius:6px;
-          border:1px dashed #ccc;
-        ">
-          ${verificationCode}
-        </span>
-      </div>
-
-      <p style="color:#555;font-size:14px;">
-        This verification code will expire in 
-        <strong>15 minutes</strong>.
-      </p>
-
-      <p style="color:#777;font-size:13px;margin-top:25px;">
-        If you did not request this email, you can safely ignore it.
-      </p>
-
-      <hr style="margin:30px 0;border:none;border-top:1px solid #eee;">
-
-      <p style="font-size:12px;color:#999;">
-        This is an automated message. Please do not reply to this email.
-      </p>
-
-      <p style="font-size:12px;color:#aaa;">
-        © ${new Date().getFullYear()} PCMCS. All rights reserved.
-      </p>
-
-    </div>
-  </div>
-  `;
-}
+import { COLLEGE_NAME } from "./college.js";
 
 export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
   return `
@@ -62,7 +9,7 @@ export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
       <p>Hello,</p>
       
       <p>
-        You requested to reset your password for your <b>PCMCS</b> account.
+        You requested to reset your password for your library account at <b>${COLLEGE_NAME}</b>.
       </p>
       
       <p>
@@ -89,14 +36,38 @@ export function generateForgotPasswordEmailTemplate(resetPasswordUrl) {
       <p style="color: blue;">${resetPasswordUrl}</p>
       
       <p style="margin-top: 20px;">
-        ⚠️ This link will expire in a short time for security reasons.
+        ⚠️ This link works once and expires in 10 minutes.
       </p>
       
       <p>If you did not request this, please ignore this email.</p>
       
       <br/>
       <p>Thanks,</p>
-      <p><b>PCMCS Team</b></p>
+      <p><b>Library, ${COLLEGE_NAME}</b></p>
+    </div>
+  `;
+}
+
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Sent when the Admin creates a student account. The link is repeated as text
+// so it can be copied.
+export function generateSetPasswordEmailTemplate(name, setupUrl, hours) {
+  return `
+    <div style="font-family: Arial, sans-serif; padding: 20px;">
+      <h2 style="color: #333;">Your library account</h2>
+      <p>Hello ${escapeHtml(name)},</p>
+      <p>The library of ${COLLEGE_NAME} has created an account for you. Create your password to start using it.</p>
+      <a href="${setupUrl}"
+         style="display: inline-block; padding: 10px 20px; background-color: #f97316; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">
+         Create Password
+      </a>
+      <p style="margin-top: 20px;">Or copy and paste this link in your browser:</p>
+      <p style="color: blue;">${setupUrl}</p>
+      <p style="margin-top: 20px;">This link works once and expires in ${hours} hours. If it has expired, ask the library to send it again.</p>
+      <p>After that, log in with this email address and your password.</p>
+      <p>Thanks,<br/><b>Library, ${COLLEGE_NAME}</b></p>
     </div>
   `;
 }

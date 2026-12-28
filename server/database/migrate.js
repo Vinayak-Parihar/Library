@@ -67,14 +67,11 @@ export const runMigrations = async (sequelize) => {
       console.log(`🔧 Added users.${name}`);
     }
   }
-  // The index is created here, not in the model: sync() would try to add it
-  // before this migration has added the column
-  const userIndexes = await qi.showIndex("users");
-  if (!userIndexes.some((i) => i.fields?.some((f) => f.attribute === "libraryNo"))) {
-    await qi.addIndex("users", ["libraryNo"]);
-  }
 
-  // 4. First admin on a fresh server without shell access (e.g. Hostinger web hosting):
+  // 4. Admin-managed student accounts
+  await migrateStudentAccounts(sequelize, qi);
+
+  // 5. First admin on a fresh server without shell access (e.g. Hostinger web hosting):
   //    set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD once. Ignored when any admin exists.
   const { BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD, BOOTSTRAP_ADMIN_NAME } = process.env;
   if (BOOTSTRAP_ADMIN_EMAIL && BOOTSTRAP_ADMIN_PASSWORD && (await User.count({ where: { role: "admin" } })) === 0) {
@@ -88,11 +85,78 @@ export const runMigrations = async (sequelize) => {
         password: await bcrypt.hash(BOOTSTRAP_ADMIN_PASSWORD, 10),
         role: "admin",
         accountVerified: true,
+        isActive: true,
+        passwordSetAt: new Date(),
       };
       const existing = await User.findOne({ where: { email } });
       if (existing) await existing.update(values);
       else await User.create({ email, ...values });
       console.log(`👤 Admin account ready: ${email}. Remove BOOTSTRAP_ADMIN_* from the environment now.`);
+    }
+  }
+};
+
+// Adds the columns for admin-created students. Nothing is deleted, and it is
+// safe to run on every start.
+const migrateStudentAccounts = async (sequelize, qi) => {
+  const columns = await qi.describeTable("users");
+  const newColumns = {
+    dob: { type: DataTypes.DATEONLY, allowNull: true },
+    bloodGroup: { type: DataTypes.STRING(5), allowNull: true },
+    mobile: { type: DataTypes.STRING(15), allowNull: true },
+    address: { type: DataTypes.STRING(500), allowNull: true },
+    isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    passwordSetAt: { type: DataTypes.DATE, allowNull: true },
+    setupToken: { type: DataTypes.STRING(64), allowNull: true },
+    setupTokenExpire: { type: DataTypes.DATE, allowNull: true },
+    inviteQueuedAt: { type: DataTypes.DATE, allowNull: true },
+    inviteSentAt: { type: DataTypes.DATE, allowNull: true },
+    inviteError: { type: DataTypes.STRING(255), allowNull: true },
+  };
+  for (const [name, definition] of Object.entries(newColumns)) {
+    if (!columns[name]) {
+      await qi.addColumn("users", name, definition);
+      console.log(`🔧 Added users.${name}`);
+    }
+  }
+
+  // New students have no password until they set one
+  if (columns.password && !columns.password.allowNull) {
+    await qi.changeColumn("users", "password", { type: DataTypes.STRING(255), allowNull: true });
+    console.log("🔧 users.password may now be empty");
+  }
+
+  // Accounts that already have a password keep logging in. Students still
+  // waiting for their setup link have no password, so they are not matched.
+  await sequelize.query(
+    "UPDATE users SET passwordSetAt = createdAt WHERE passwordSetAt IS NULL AND accountVerified = 1 AND password IS NOT NULL AND password <> ''"
+  );
+
+  let indexes = await qi.showIndex("users");
+  const hasIndex = (name) => indexes.some((i) => i.name === name);
+
+  if (!hasIndex("users_setup_token")) await qi.addIndex("users", ["setupToken"], { name: "users_setup_token" });
+
+  if (!hasIndex("users_library_no_unique")) {
+    // A sign-up that was never verified must not hold a library number that
+    // another account also has
+    await sequelize.query(
+      "UPDATE users u JOIN users other ON other.libraryNo = u.libraryNo AND other.id <> u.id SET u.libraryNo = NULL WHERE u.accountVerified = 0"
+    );
+    const [duplicates] = await sequelize.query(
+      "SELECT libraryNo FROM users WHERE libraryNo IS NOT NULL GROUP BY libraryNo HAVING COUNT(*) > 1 LIMIT 20"
+    );
+    if (duplicates.length) {
+      console.warn(
+        `⚠️  Library numbers used by more than one account: ${duplicates.map((d) => d.libraryNo).join(", ")}. ` +
+          "Correct them in Admin > User Base; the unique index is added on the next start."
+      );
+      if (!hasIndex("users_library_no")) await qi.addIndex("users", ["libraryNo"], { name: "users_library_no" });
+    } else {
+      await qi.addIndex("users", ["libraryNo"], { name: "users_library_no_unique", unique: true });
+      console.log("🔧 Library numbers are now unique");
+      indexes = await qi.showIndex("users");
+      if (hasIndex("users_library_no")) await qi.removeIndex("users", "users_library_no");
     }
   }
 };

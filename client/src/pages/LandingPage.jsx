@@ -1,17 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  BookOpen, ArrowRight, Menu, X, Phone, MapPin, Globe, DoorOpen, DoorClosed, ScanLine, LogIn, LogOut,
+  ArrowRight, Menu, X, Phone, MapPin, Globe, DoorOpen, DoorClosed, ScanLine, LogIn, LogOut,
   Clock, Library, Newspaper, MonitorSmartphone, Search, BookCopy, Repeat, Sparkles, FileQuestion,
   Wifi, IdCard, HandHeart, ShieldCheck, Armchair, UserRound, ChevronDown, CalendarOff,
 } from "lucide-react";
 import { fetchPublicStatus, hoursText, formatDate, DAY_NAMES } from "../api/library";
+import Brand, { CollegeLogo } from "../components/Brand";
+import { COLLEGE_NAME } from "../constants/college";
 
 // Facts below come from the college website (library page, collection table as on 25 Nov 2023).
 // Opening hours come from the server so they always match QR check-in.
 const COLLEGE = {
   trust: "Mahatma Gandhi Vidyamandir's",
-  name: "Panchavati College of Management & Computer Science",
+  name: COLLEGE_NAME,
   affiliation: "Affiliated to Savitribai Phule Pune University",
   naac: "NAAC 'B' Grade",
   address: "Panchavati, Nashik 422003",
@@ -59,7 +61,7 @@ const RULES = [
 ];
 
 const FAQS = [
-  { q: "How do I get an account?", a: "Click Register and fill in your name, library number, course, class and email. You will get an OTP to verify your email. The library can also create your account for you." },
+  { q: "How do I get an account?", a: "The library creates your account. Ask at the library counter. You will then get an email with a link to set your own password." },
   { q: "What if I forget to check out?", a: "You are checked out automatically when the library closes. Please still scan when you leave so your time is recorded correctly." },
   { q: "Where can I see my due dates and fines?", a: "Sign in and open My Records. It lists the books you have, their due dates and any fine." },
   { q: "I lost my ID card or a book. What now?", a: "Tell the library staff at the counter. A duplicate ID card costs ₹50, and a lost book is charged at 1.5 times its price." },
@@ -193,37 +195,33 @@ const LandingPage = () => {
 
       {/* ── NAVBAR ── */}
       <header className="sticky top-0 z-50 bg-[#faf6f0]/90 backdrop-blur border-b border-[#e8ddd0]">
-        <div className="max-w-6xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-6 md:px-10 h-[72px] flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-orange-500 rounded-xl flex items-center justify-center">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
-            <div className="leading-tight">
-              <p className="font-serif text-[17px] font-bold">PCMCS Library</p>
-              <p className="text-[9px] uppercase tracking-[0.2em] text-[#a89070]">Panchavati, Nashik</p>
+            <CollegeLogo size={46} />
+            <div className="leading-tight max-w-[230px] sm:max-w-[320px] lg:max-w-[260px] xl:max-w-[320px]">
+              <p className="font-serif text-[12px] sm:text-[14px] font-bold">{COLLEGE.name}</p>
+              <p className="text-[9px] uppercase tracking-[0.2em] text-[#a89070] mt-0.5">Library · Panchavati, Nashik</p>
             </div>
           </a>
-          <nav className="hidden md:flex items-center gap-7">
+          <nav className="hidden lg:flex items-center gap-6">
             {NAV.map(([label, href]) => (
               <a key={href} href={href} className="text-[13px] text-[#7a6650] hover:text-orange-600 transition-colors">{label}</a>
             ))}
           </nav>
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             <Link to="/login" className="text-[12px] font-semibold text-[#2d1f0e] px-4 py-2 rounded-full hover:bg-[#f0e6d8]">Sign in</Link>
-            <Link to="/register" className="text-[12px] font-semibold text-white bg-orange-500 hover:bg-orange-600 px-5 py-2.5 rounded-full shadow-md shadow-orange-500/25">Register</Link>
           </div>
-          <button className="md:hidden p-2" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu">
+          <button className="lg:hidden p-2" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu">
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
         {menuOpen && (
-          <div className="md:hidden border-t border-[#e8ddd0] px-6 py-4 space-y-3 bg-[#faf6f0]">
+          <div className="lg:hidden border-t border-[#e8ddd0] px-6 py-4 space-y-3 bg-[#faf6f0]">
             {NAV.map(([label, href]) => (
               <a key={href} href={href} onClick={() => setMenuOpen(false)} className="block text-[14px] text-[#7a6650]">{label}</a>
             ))}
             <div className="flex gap-2 pt-2">
               <Link to="/login" className="flex-1 text-center text-[13px] font-semibold border border-[#e8ddd0] rounded-full py-2.5">Sign in</Link>
-              <Link to="/register" className="flex-1 text-center text-[13px] font-semibold text-white bg-orange-500 rounded-full py-2.5">Register</Link>
             </div>
           </div>
         )}
@@ -235,20 +233,17 @@ const LandingPage = () => {
         <div className="max-w-6xl mx-auto grid lg:grid-cols-[1.25fr_1fr] gap-12 items-center py-16 md:py-24">
           <div>
             <p className="text-[11px] uppercase tracking-[0.25em] text-orange-600 font-bold mb-4">{COLLEGE.trust}</p>
-            <h1 className="text-[40px] md:text-[56px] font-serif leading-[1.05] mb-5">
+            <h1 className="text-[32px] md:text-[44px] font-serif leading-[1.12] mb-5">
               The library of<br />
-              <span className="italic text-orange-600">Panchavati College</span>
+              <span className="italic text-orange-600">{COLLEGE.name}</span>
             </h1>
             <p className="text-[15px] text-[#7a6650] leading-relaxed max-w-lg mb-8">
-              {COLLEGE.name}. Search the catalogue, keep track of the books you borrow,
+              Search the catalogue, keep track of the books you borrow,
               and check in with a quick QR scan at the library door.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/register" className="group inline-flex items-center gap-2 bg-[#1a1612] hover:bg-black text-white text-[12px] uppercase tracking-[0.18em] font-bold px-7 py-4 rounded-full">
-                Create student account <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-              <Link to="/login" className="inline-flex items-center gap-2 border border-[#d9cbb8] hover:border-[#2d1f0e] text-[12px] uppercase tracking-[0.18em] font-bold px-7 py-4 rounded-full">
-                Sign in
+              <Link to="/login" className="group inline-flex items-center gap-2 bg-[#1a1612] hover:bg-black text-white text-[12px] uppercase tracking-[0.18em] font-bold px-7 py-4 rounded-full">
+                Sign in <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
           </div>
@@ -380,12 +375,11 @@ const LandingPage = () => {
       <footer id="contact" className="scroll-mt-16 bg-[#0d0d0d] text-gray-400">
         <div className="max-w-6xl mx-auto px-6 md:px-10 py-16 grid md:grid-cols-3 gap-10">
           <div>
-            <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center"><BookOpen className="w-4 h-4 text-white" /></div>
-              <span className="font-serif text-[18px] text-white">PCMCS Library</span>
+            <div className="mb-4 font-serif">
+              <Brand dark />
             </div>
             <p className="text-[13px] leading-relaxed">
-              {COLLEGE.trust}<br />{COLLEGE.name}<br />{COLLEGE.affiliation}
+              {COLLEGE.trust}<br />{COLLEGE.affiliation}
             </p>
             <div className="flex flex-wrap gap-3 mt-6">
               {SOCIAL_ICONS.map((icon) => <SocialIcon key={icon.label} {...icon} />)}
@@ -413,12 +407,11 @@ const LandingPage = () => {
             )}
             <div className="flex gap-2 mt-6">
               <Link to="/login" className="flex-1 text-center text-[12px] font-semibold border border-white/15 hover:border-white/40 text-white rounded-full py-2.5">Sign in</Link>
-              <Link to="/register" className="flex-1 text-center text-[12px] font-semibold bg-orange-500 hover:bg-orange-600 text-white rounded-full py-2.5">Register</Link>
             </div>
           </div>
         </div>
         <div className="border-t border-white/[0.06] px-6 md:px-10 py-5">
-          <p className="max-w-6xl mx-auto text-[11px] text-gray-600 uppercase tracking-widest">© {new Date().getFullYear()} PCMCS Library · {COLLEGE.name}</p>
+          <p className="max-w-6xl mx-auto text-[11px] text-gray-600 uppercase tracking-widest">© {new Date().getFullYear()} {COLLEGE.name}</p>
         </div>
       </footer>
     </div>

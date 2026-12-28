@@ -11,6 +11,7 @@ const userSlice = createSlice({
     loading: false,
     adding: false,
     error: null,
+    invites: null, // setup email queue: { queued, sentToday, dailyLimit, emailReady }
   },
   reducers: {
     getUsersRequest: (state) => {
@@ -19,21 +20,18 @@ const userSlice = createSlice({
     },
     getUsersSuccess: (state, action) => {
       state.loading = false;
-      state.allUsers = action.payload;
+      state.allUsers = action.payload.users;
+      state.invites = action.payload.invites;
     },
     getUsersFailure: (state, action) => {
       state.loading = false;
       state.error = action.payload;
     },
-    addNewUserRequest: (state) => {
-      state.adding = true;
-    },
-    addNewUserSuccess: (state, action) => {
-      state.adding = false;
-      state.allUsers.unshift(action.payload);
-    },
-    addNewUserFailure: (state) => {
-      state.adding = false;
+    // A student was added or changed (see api/students.js)
+    userSaved: (state, action) => {
+      const index = state.allUsers.findIndex((u) => u.id === action.payload.id);
+      if (index === -1) state.allUsers.unshift({ activeBorrows: 0, ...action.payload });
+      else state.allUsers[index] = { ...state.allUsers[index], ...action.payload };
     },
     addNewAdminRequest: (state) => {
       state.adding = true;
@@ -52,7 +50,7 @@ const userSlice = createSlice({
 export const { 
   getUsersRequest, getUsersSuccess, getUsersFailure, 
   addNewAdminRequest, addNewAdminSuccess, addNewAdminFailure,
-  addNewUserRequest, addNewUserSuccess, addNewUserFailure,
+  userSaved,
 } = userSlice.actions;
 
 // --- Thunks ---
@@ -63,28 +61,11 @@ export const getUsers = () => async (dispatch) => {
     const { data } = await axios.get(`${API_BASE}/users/`, { 
       withCredentials: true 
     });
-    dispatch(getUsersSuccess(data.users));
+    dispatch(getUsersSuccess(data));
   } catch (error) {
     // 🔥 Safety Check: If server is down, error.response is undefined
     const message = error.response?.data?.message || "Internal Server Error or Network Issue";
     dispatch(getUsersFailure(message));
-  }
-};
-
-// Resolves to true when the user was created, so the caller can close its form
-export const addNewUser = (userData) => async (dispatch) => {
-  dispatch(addNewUserRequest());
-  try {
-    const { data } = await axios.post(`${API_BASE}/users/`, userData, {
-      withCredentials: true,
-    });
-    dispatch(addNewUserSuccess(data.user));
-    toast.success(data.message || "User added");
-    return true;
-  } catch (error) {
-    dispatch(addNewUserFailure());
-    toast.error(error.response?.data?.message || "Failed to add user");
-    return false;
   }
 };
 

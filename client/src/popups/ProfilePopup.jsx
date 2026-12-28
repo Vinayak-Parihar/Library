@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toggleSettingPopup } from "../store/slices/popUpSlice";
 import { updatePassword } from "../store/slices/authSlice";
 import { X, User, Lock, Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";

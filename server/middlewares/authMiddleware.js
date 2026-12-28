@@ -26,6 +26,11 @@ export const isAuthenticated = async (req, res, next) => {
       return next(new ErrorHandler("User not found", 401));
     }
 
+    // Deactivating an account ends its open sessions at once
+    if (!user.isActive || !user.accountVerified) {
+      return next(new ErrorHandler("This account is not active. Please contact the library.", 401));
+    }
+
     req.user = user;
     next();
   } catch (error) {

@@ -6,12 +6,13 @@ import { useNavigate } from "react-router-dom";
 import { RiAdminFill } from "react-icons/ri";
 import {
   LayoutDashboard, Book, Library, Users, LogOut,
-  X, BookOpenCheck, ShieldCheck, Layers, ChevronRight, Tags, DoorOpen, ScanLine
+  X, BookOpenCheck, Layers, ChevronRight, Tags, DoorOpen, ScanLine
 } from "lucide-react";
-import { toggleAddNewAdminPopup, toggleSettingPopup } from "../store/slices/popUpSlice";
+import { toggleAddNewAdminPopup } from "../store/slices/popUpSlice";
 import AddNewAdmin from "../popups/AddNewAdmin";
-import SettingPopup from "../popups/SettingPopup";
 import { Sparkles } from "lucide-react";
+import { CollegeLogo } from "../components/Brand";
+import { COLLEGE_NAME } from "../constants/college";
 
 const SideBar = ({
   isSideBarOpen,
@@ -21,7 +22,7 @@ const SideBar = ({
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { addNewAdminPopup, settingPopup } = useSelector((state) => state.popup);
+  const { addNewAdminPopup } = useSelector((state) => state.popup);
   const { user, error, message } = useSelector((state) => state.auth);
 
   const handleLogout = async () => {
@@ -212,28 +213,10 @@ const SideBar = ({
           flexShrink: 0,
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-            <div style={{
-              width: 38, height: 38,
-              background: C.dark,
-              borderRadius: 10,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-              flexShrink: 0,
-              position: "relative",
-            }}>
-              <Layers size={15} color="#fff" />
-              {/* Orange dot */}
-              <span style={{
-                position: "absolute", top: -2, right: -2,
-                width: 9, height: 9,
-                background: C.orange,
-                borderRadius: "50%",
-                border: `2px solid ${C.bg}`,
-              }} />
-            </div>
-            <div>
-              <p style={{ color: C.textPrimary, fontWeight: 900, fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "'Georgia', serif", margin: 0, lineHeight: 1 }}>
-                PCMCS
+            <CollegeLogo size={40} />
+            <div style={{ paddingRight: 24 }}>
+              <p style={{ color: C.textPrimary, fontWeight: 800, fontSize: 10.5, fontFamily: "'Georgia', serif", margin: 0, lineHeight: 1.3 }}>
+                {COLLEGE_NAME}
               </p>
               <p style={{ color: C.textFaint, fontSize: 8, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase", marginTop: 3, fontFamily: "system-ui", lineHeight: 1, margin: 0, marginTop: 4 }}>
                 Library OS
@@ -319,35 +302,6 @@ const SideBar = ({
           flexShrink: 0,
         }}>
 
-          {/* Security */}
-          <button
-            onClick={() => dispatch(toggleSettingPopup())}
-            style={{
-              width: "100%",
-              display: "flex", alignItems: "center", gap: 10,
-              padding: "8px 12px",
-              borderRadius: 10,
-              border: "1.5px solid transparent",
-              background: "transparent",
-              cursor: "pointer",
-              transition: "all 0.2s",
-            }}
-            onMouseEnter={e => { e.currentTarget.style.background = C.bgDeep; e.currentTarget.style.borderColor = C.border; }}
-            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.borderColor = "transparent"; }}
-          >
-            <span style={{
-              width: 28, height: 28, borderRadius: 8,
-              background: C.bgDeep,
-              border: `1px solid ${C.border}`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-            }}>
-              <ShieldCheck size={13} color={C.textMuted} />
-            </span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: C.textMuted, letterSpacing: "0.03em", fontFamily: "system-ui" }}>
-              Security
-            </span>
-          </button>
-
           {/* User card */}
           <div style={{
             padding: "10px 12px",
@@ -431,7 +385,6 @@ const SideBar = ({
       </aside>
 
       {addNewAdminPopup && <AddNewAdmin />}
-      {settingPopup && <SettingPopup />}
     </>
   );
 };

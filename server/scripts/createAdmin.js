@@ -31,6 +31,8 @@ if (existing) {
   existing.role = "admin";
   existing.accountVerified = true;
   existing.password = hashedPassword;
+  existing.passwordSetAt = new Date();
+  existing.isActive = true;
   await existing.save();
   console.log(`✅ Existing user promoted to admin: ${normalizedEmail}`);
 } else {
@@ -40,6 +42,7 @@ if (existing) {
     password: hashedPassword,
     role: "admin",
     accountVerified: true,
+    passwordSetAt: new Date(),
   });
   console.log(`✅ Admin created: ${normalizedEmail}`);
 }

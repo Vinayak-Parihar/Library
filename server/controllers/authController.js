@@ -2,122 +2,36 @@ import { Op } from "sequelize";
 import ErrorHandler from "../middlewares/errorMiddleware.js";
 import { User } from "../models/index.js";
 import bcrypt from "bcryptjs";
-import { sendVerificationCode } from "../utils/sendVerificationCode.js";
 import catchAsyncErrors from "../middlewares/catchAsyncErrors.js";
 import { sendToken } from "../utils/sendToken.js";
-import { sendEmail } from "../utils/sendEmail.js";
+import { sendEmail, canSendLinkEmails } from "../utils/sendEmail.js";
 import { generateForgotPasswordEmailTemplate } from "../utils/emailTemplates.js";
+import { appUrl } from "../utils/appUrl.js";
 import crypto from "crypto";
-import { parseStudentFields } from "../utils/studentFields.js";
 
 const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
+const hashToken = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
 
-// ─── Register ────────────────────────────────────────────────────────────────
-export const register = catchAsyncErrors(async (req, res, next) => {
-  const { name, password } = req.body;
-  const email = normalizeEmail(req.body.email);
-
-  if (!name || !email || !password) {
-    return next(new ErrorHandler("Please fill all fields", 400));
-  }
-
-  if (password.length < 6) {
-    return next(
-      new ErrorHandler("Password must be at least 6 characters long", 400)
-    );
-  }
-
-  const student = parseStudentFields(req.body);
-  if (student.error) return next(student.error);
-
-  // email is unique: one row per address, verified or not
-  const existing = await User.findOne({ where: { email } });
-  if (existing && existing.accountVerified) {
-    return next(new ErrorHandler("User already exists", 400));
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  // A repeated attempt before verification reuses the pending row with a fresh OTP
-  const user = existing || User.build({ email });
-  user.name = name;
-  user.password = hashedPassword;
-  user.set(student);
-
-  const verificationCode = user.generateVerificationCode();
-  await user.save();
-
-  // Wrapped in try/catch so a failed email doesn't crash registration
-  try {
-    await sendVerificationCode(verificationCode, email, res);
-  } catch (emailError) {
-    console.error("Verification email failed (non-fatal):", emailError.message);
-    return res.status(201).json({
-      success: true,
-      message:
-        "Registration successful but email delivery failed. Please contact support.",
-    });
-  }
-});
-
-// ─── Verify OTP ──────────────────────────────────────────────────────────────
-export const verifyOTP = catchAsyncErrors(async (req, res, next) => {
-  const { otp } = req.body;
-  const email = normalizeEmail(req.body.email);
-
-  if (!email || !otp) {
-    return next(new ErrorHandler("Please provide email and OTP", 400));
-  }
-
-  const user = await User.findOne({ where: { email, accountVerified: false } });
-
-  if (!user) {
-    return next(
-      new ErrorHandler(
-        "No registration attempts found for this email",
-        404
-      )
-    );
-  }
-
-  if (
-    user.verificationCode !== Number(otp) ||
-    !user.verificationCodeExpire ||
-    user.verificationCodeExpire.getTime() < Date.now()
-  ) {
-    return next(new ErrorHandler("Invalid or expired OTP", 400));
-  }
-
-  user.accountVerified = true;
-  user.verificationCode = null;
-  user.verificationCodeExpire = null;
-  await user.save();
-
-  sendToken(user, 200, "Account verified successfully", res);
-});
+// Compared against when there is no usable account, so that every failed login
+// takes about the same time
+const DUMMY_HASH = bcrypt.hashSync("no-account-has-this-password", 10);
 
 // ─── Login ───────────────────────────────────────────────────────────────────
 export const login = catchAsyncErrors(async (req, res, next) => {
-  const { password } = req.body;
+  const password = typeof req.body.password === "string" ? req.body.password : "";
   const email = normalizeEmail(req.body.email);
 
   if (!email || !password) {
     return next(new ErrorHandler("Please provide email and password", 400));
   }
 
-  const user = await User.scope("withPassword").findOne({
-    where: { email, accountVerified: true },
-  });
+  const user = await User.scope("withPassword").findOne({ where: { email } });
+  const canLogin = Boolean(user?.accountVerified && user.isActive && user.passwordSetAt && user.password);
+  const isPasswordMatched = await bcrypt.compare(password, canLogin ? user.password : DUMMY_HASH);
 
-  if (!user) {
-    return next(
-      new ErrorHandler("Invalid email or account not verified", 401)
-    );
-  }
-
-  const isPasswordMatched = await bcrypt.compare(password, user.password);
-  if (!isPasswordMatched) {
-    return next(new ErrorHandler("Invalid password", 401));
+  // One message for every failure: it must not reveal which accounts exist
+  if (!canLogin || !isPasswordMatched) {
+    return next(new ErrorHandler("Invalid email or password", 401));
   }
 
   sendToken(user, 200, "Logged in successfully", res);
@@ -149,91 +63,110 @@ export const getUserDetails = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
+const RESET_SENT = "If an account exists for that email, a reset link has been sent. It expires in 10 minutes.";
+
+const sendResetLink = async (user) => {
+  if (!canSendLinkEmails()) {
+    console.error("❌ Password reset email not sent: SMTP is not configured");
+    return;
+  }
+  const resetToken = user.generatePasswordResetToken();
+  await user.save();
+  try {
+    const message = generateForgotPasswordEmailTemplate(`${appUrl()}/password/reset/${resetToken}`);
+    await sendEmail(user.email, "Library password recovery", message);
+  } catch (error) {
+    console.error("❌ Password reset email failed:", error.message);
+    await User.update(
+      { resetPasswordToken: null, resetPasswordExpire: null },
+      { where: { id: user.id, resetPasswordToken: hashToken(resetToken) } }
+    );
+  }
+};
+
 export const forgotPassword = catchAsyncErrors(async (req, res, next) => {
   const email = normalizeEmail(req.body.email);
   if (!email) {
     return next(new ErrorHandler("Please provide your email", 400));
   }
 
-  const user = await User.findOne({ where: { email, accountVerified: true } });
+  const user = await User.findOne({ where: { email, accountVerified: true, isActive: true } });
 
-  if (!user) {
-    return next(new ErrorHandler("Invalid email", 400));
-  }
+  // Same answer either way, sent before the email so timing gives nothing away
+  res.status(200).json({ success: true, message: RESET_SENT });
 
-  const resetToken = user.generatePasswordResetToken();
-  await user.save();
-
-  const resetPasswordUrl = `${process.env.FRONTEND_URL}/password/reset/${resetToken}`;
-  const message = generateForgotPasswordEmailTemplate(resetPasswordUrl);
-
-  try {
-    await sendEmail(user.email, "PCMCS Password Recovery", message);
-
-    res.status(200).json({
-      success: true,
-      message: "Password reset email sent successfully",
-    });
-  } catch (error) {
-    user.resetPasswordToken = null;
-    user.resetPasswordExpire = null;
-    await user.save();
-
-    return next(new ErrorHandler(error.message, 500));
+  if (user) {
+    sendResetLink(user).catch((error) => console.error("❌ Password reset failed:", error.message));
   }
 });
 
-// ─── Reset Password ───────────────────────────────────────────────────────────
-export const resetPassword = catchAsyncErrors(async (req, res, next) => {
-  const resetPasswordToken = crypto
-    .createHash("sha256")
-    .update(req.params.token)
-    .digest("hex");
-
-  const user = await User.findOne({
-    where: {
-      resetPasswordToken,
-      resetPasswordExpire: { [Op.gt]: new Date() },
-      accountVerified: true,
-    },
-  });
-
-  if (!user) {
-    return next(
-      new ErrorHandler("Invalid or expired password reset token", 400)
-    );
+// ─── Set / Reset Password ─────────────────────────────────────────────────────
+const readNewPassword = (body) => {
+  const { password, confirmPassword } = body;
+  if (typeof password !== "string" || typeof confirmPassword !== "string" || !password || !confirmPassword) {
+    throw new ErrorHandler("Please fill all password fields", 400);
   }
-
-  const { password, confirmPassword } = req.body;
-
-  if (!password || !confirmPassword) {
-    return next(new ErrorHandler("Please fill all password fields", 400));
-  }
-
   if (password !== confirmPassword) {
-    return next(
-      new ErrorHandler(
-        "Password and confirm password do not match",
-        400
-      )
-    );
+    throw new ErrorHandler("Password and confirm password do not match", 400);
   }
-
   if (password.length < 6 || password.length > 20) {
-    return next(
-      new ErrorHandler(
-        "Password must be at least 6 and at most 20 characters long",
-        400
-      )
-    );
+    throw new ErrorHandler("Password must be at least 6 and at most 20 characters long", 400);
   }
+  return password;
+};
 
-  user.password = await bcrypt.hash(password, 10);
-  user.resetPasswordToken = null;
-  user.resetPasswordExpire = null;
-  await user.save();
+// Saves the password if the emailed token is still valid, and uses up every
+// outstanding link for the account in the same statement, so a link works once
+const usePasswordLink = async (req, { tokenField, expireField, invalidMessage, only = {} }) => {
+  const where = {
+    ...only,
+    [tokenField]: hashToken(req.params.token),
+    [expireField]: { [Op.gt]: new Date() },
+    accountVerified: true,
+    isActive: true,
+  };
 
+  const user = await User.findOne({ where });
+  if (!user) throw new ErrorHandler(invalidMessage, 400);
+
+  const password = await bcrypt.hash(readNewPassword(req.body), 10);
+
+  const [count] = await User.update(
+    {
+      password,
+      passwordSetAt: new Date(),
+      resetPasswordToken: null,
+      resetPasswordExpire: null,
+      setupToken: null,
+      setupTokenExpire: null,
+      inviteQueuedAt: null,
+      inviteError: null,
+    },
+    { where: { ...where, id: user.id } }
+  );
+  if (!count) throw new ErrorHandler(invalidMessage, 400);
+
+  return User.findByPk(user.id);
+};
+
+export const resetPassword = catchAsyncErrors(async (req, res) => {
+  const user = await usePasswordLink(req, {
+    tokenField: "resetPasswordToken",
+    expireField: "resetPasswordExpire",
+    invalidMessage: "Invalid or expired password reset token",
+  });
   sendToken(user, 200, "Password reset successfully", res);
+});
+
+// First password of an admin-created student. No automatic login.
+export const setupPassword = catchAsyncErrors(async (req, res) => {
+  await usePasswordLink(req, {
+    tokenField: "setupToken",
+    expireField: "setupTokenExpire",
+    invalidMessage: "This link is invalid, already used or expired. Ask the library to send a new one.",
+    only: { passwordSetAt: null }, // never replaces an existing password
+  });
+  res.status(200).json({ success: true, message: "Password created. You can now log in." });
 });
 
 // ─── Update Password ──────────────────────────────────────────────────────────
