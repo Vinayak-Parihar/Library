@@ -130,9 +130,9 @@ const ForgotPassword = () => {
                     Check your<br />inbox
                   </h1>
                   <p className="text-gray-400 text-[13px] leading-relaxed">
-                    If an account exists for{" "}
-                    <span className="text-gray-700 font-semibold">{email}</span>,
-                    we've sent a recovery link. It expires in 10 minutes.
+                    We've sent a recovery link to{" "}
+                    <span className="text-gray-700 font-semibold">{email}</span>.
+                    It expires in 10 minutes.
                   </p>
                 </div>
 

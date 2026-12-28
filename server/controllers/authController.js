@@ -63,7 +63,7 @@ export const getUserDetails = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ─── Forgot Password ──────────────────────────────────────────────────────────
-const RESET_SENT = "If an account exists for that email, a reset link has been sent. It expires in 10 minutes.";
+const RESET_SENT = "A password reset link has been sent to your email. It expires in 10 minutes.";
 
 const sendResetLink = async (user) => {
   if (!canSendLinkEmails()) {
@@ -90,14 +90,17 @@ export const forgotPassword = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Please provide your email", 400));
   }
 
-  const user = await User.findOne({ where: { email, accountVerified: true, isActive: true } });
-
-  // Same answer either way, sent before the email so timing gives nothing away
-  res.status(200).json({ success: true, message: RESET_SENT });
-
-  if (user) {
-    sendResetLink(user).catch((error) => console.error("❌ Password reset failed:", error.message));
+  // The library wants people told when the address is wrong. It does let someone test
+  // whether an email is registered; the rate limit on this route keeps that slow
+  const user = await User.findOne({ where: { email } });
+  if (!user) return next(new ErrorHandler("User not found. Please contact the library.", 404));
+  if (!user.accountVerified || !user.isActive) {
+    return next(new ErrorHandler("Your account is not active. Please contact the library.", 403));
   }
+
+  // Answered before the email goes out, so the page does not wait for the mail server
+  res.status(200).json({ success: true, message: RESET_SENT });
+  sendResetLink(user).catch((error) => console.error("❌ Password reset failed:", error.message));
 });
 
 // ─── Set / Reset Password ─────────────────────────────────────────────────────

@@ -356,13 +356,9 @@ const run = async () => {
   });
 
   console.log("\nForgot password (cases 11, 12)");
-  let resetMessage;
-  await check("same answer for known and unknown emails", async () => {
-    const unknown = expect(await guest("POST", "/api/auth/password/forgot", { email: "nobody@example.com" }), 200);
-    const known = expect(await guest("POST", "/api/auth/password/forgot", { email: "student1@example.com" }), 200);
-    assert.deepEqual(unknown, known);
-    resetMessage = known.message;
-    assert.match(resetMessage, /10 minutes/);
+  await check("an unknown email is told to contact the library; a known one gets a link", async () => {
+    expect(await guest("POST", "/api/auth/password/forgot", { email: "nobody@example.com" }), 404, /User not found.*library/);
+    expect(await guest("POST", "/api/auth/password/forgot", { email: "student1@example.com" }), 200, /10 minutes/);
     await sleep(500);
     assert.equal(emailsTo("nobody@example.com").length, 0);
   });
@@ -404,8 +400,7 @@ const run = async () => {
     expect(await studentA("GET", "/api/auth/me"), 401);
     expect(await login("student1@example.com", "Newpass123"), 401);
     const before = emailsTo("student1@example.com").length;
-    const answer = expect(await guest("POST", "/api/auth/password/forgot", { email: "student1@example.com" }), 200);
-    assert.equal(answer.message, resetMessage);
+    expect(await guest("POST", "/api/auth/password/forgot", { email: "student1@example.com" }), 403, /not active/);
     await sleep(500);
     assert.equal(emailsTo("student1@example.com").length, before);
     expect(await admin("PATCH", `/api/users/students/${studentAId}/status`, { isActive: true }), 200);
