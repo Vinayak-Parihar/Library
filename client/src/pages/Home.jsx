@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GiHamburgerMenu } from "react-icons/gi";
 import { useSelector } from "react-redux";
 import Sidebar from "../layout/SideBar";
@@ -13,11 +13,28 @@ import AIRecommendations from '../components/AIRecommendations';
 import CategoryManagement from '../components/CategoryManagement';
 import LibraryVisits from '../components/LibraryVisits';
 import LibraryCheckIn from '../components/LibraryCheckIn';
+import ProfileRequests from '../components/ProfileRequests';
 
 const Home = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [selectedComponent, setSelectedComponent] = useState("dashboard");
+  // Narrow, icon-only sidebar on larger screens; remembered between visits
+  const [isCollapsed, setIsCollapsed] = useState(() => localStorage.getItem("sidebarCollapsed") === "true");
+
+  useEffect(() => {
+    localStorage.setItem("sidebarCollapsed", String(isCollapsed));
+  }, [isCollapsed]);
   const { user } = useSelector((state) => state.auth);
+  // Which list "Change Requests" opens on: the dashboard boxes can pick one
+  const [requestStatus, setRequestStatus] = useState("pending");
+  const openRequests = (status) => {
+    setRequestStatus(status);
+    setSelectedComponent("requests");
+  };
+  const selectFromSidebar = (name) => {
+    setRequestStatus("pending");
+    setSelectedComponent(name);
+  };
 
   return (
     <div className="flex h-screen bg-[#faf6f0] overflow-hidden">
@@ -26,12 +43,14 @@ const Home = () => {
       <Sidebar
         isSideBarOpen={isSidebarOpen}
         setIsSideBarOpen={setIsSidebarOpen}
-        setSelectedComponent={setSelectedComponent}
+        isCollapsed={isCollapsed}
+        onToggleCollapse={() => setIsCollapsed((value) => !value)}
+        setSelectedComponent={selectFromSidebar}
         selectedComponent={selectedComponent}
       />
 
       {/* MAIN - only this scrolls */}
-      <div className="flex-1 flex flex-col h-screen overflow-y-auto md:ml-[232px]">
+      <div className={`flex-1 flex flex-col h-screen overflow-y-auto transition-[margin] duration-300 ${isCollapsed ? "md:ml-[72px]" : "md:ml-[232px]"}`}>
 
         <Header />
 
@@ -50,13 +69,15 @@ const Home = () => {
           {(() => {
             switch (selectedComponent) {
               case "dashboard":
-                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard />;
+                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} onOpenVisits={() => selectFromSidebar("visits")} />;
               case "books":
                 return <BookManagement />;
               case "catalog":
                 return <Catalog />;
               case "users":
                 return user?.role === "admin" ? <Users /> : null;
+              case "requests":
+                return user?.role === "admin" ? <ProfileRequests initialStatus={requestStatus} /> : null;
               case "categories":
                 return user?.role === "admin" ? <CategoryManagement /> : null;
               case "visits":
@@ -68,7 +89,7 @@ const Home = () => {
               case "ai":
                 return <AIRecommendations />;
               default:
-                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard />;
+                return user?.role === "user" ? <UserDashboard /> : <AdminDashboard onOpenRequests={openRequests} onOpenVisits={() => selectFromSidebar("visits")} />;
             }
           })()}
         </div>

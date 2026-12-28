@@ -12,6 +12,7 @@ import ImportStudentsPopup from "../popups/ImportStudentsPopup";
 import { resendInvite, sendInvites, setStudentStatus } from "../api/students";
 import { CLASSES, COURSES } from "../constants/studentFields";
 import { needsInvite, studentStatus } from "../constants/studentStatus";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 
 const C = {
   bg: "#faf6f0",
@@ -106,7 +107,7 @@ const Users = () => {
   const getInitials = (name) =>
     name ? name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) : "?";
 
-  const q = searchQuery.trim().toLowerCase();
+  const q = useDebouncedValue(searchQuery).trim().toLowerCase();
   const filtered = allUsers.filter(
     (u) =>
       (!q || [u.name, u.email, u.libraryNo].some((v) => v?.toLowerCase().includes(q))) &&

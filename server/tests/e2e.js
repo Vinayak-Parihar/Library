@@ -181,6 +181,13 @@ const resetDatabases = async () => {
 
   db = await connect(DB_NAME);
   await db.query(OLD_USERS_TABLE);
+  await db.query(
+    "CREATE TABLE notifications (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, message VARCHAR(500) NOT NULL, " +
+      "type ENUM('book_added','book_deleted','book_borrowed','book_returned','overdue') NOT NULL, " +
+      "`read` TINYINT(1) NOT NULL DEFAULT 0, forRole ENUM('admin','user','all') NOT NULL DEFAULT 'all', " +
+      "relatedBookId INT UNSIGNED NULL, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL)"
+  );
+  await db.query("INSERT INTO notifications (message,type,createdAt,updatedAt) VALUES ('Old notice','overdue',NOW(),NOW())");
   const hash = (p) => bcrypt.hashSync(p, 10);
   const old = new Date(Date.now() - 3 * 86400000);
   const rows = [
@@ -413,6 +420,14 @@ const run = async () => {
     expect(await guest("PUT", `/api/auth/password/setup/${token}`, { password: "Mypass123", confirmPassword: "Mypass123" }), 400);
     expect(await admin("POST", `/api/users/students/${id}/invite`), 400, /Activate/);
   });
+  await check("a signed-in student can read only their own full profile", async () => {
+    const { profile } = expect(await studentA("GET", "/api/auth/me/profile"), 200);
+    assert.equal(profile.email, "student1@example.com");
+    assert.equal(profile.dob, "2007-06-15");
+    assert.equal(profile.address, "12 Test Road, Pune");
+    for (const key of ["password", "setupToken", "resetPasswordToken", "inviteError"]) assert.ok(!(key in profile), key);
+    expect(await guest("GET", "/api/auth/me/profile"), 401);
+  });
   await check("no personal details or secrets in lists or the student's own profile", async () => {
     const list = expect(await admin("GET", "/api/users"), 200);
     const me = expect(await studentA("GET", "/api/auth/me"), 200);
@@ -425,6 +440,127 @@ const run = async () => {
       assert.ok(!JSON.stringify((await guest("GET", url)).data).includes("@example.com"), url);
     }
   });
+
+  console.log("\nStudent change requests");
+  const mine = () => studentA("GET", "/api/auth/me/profile").then((r) => expect(r, 200));
+  const ask = (changes) => studentA("POST", "/api/auth/me/profile/request", changes);
+  const waiting = () => admin("GET", "/api/users/profile-requests").then((r) => expect(r, 200).requests);
+  const before = await userRow("student1@example.com");
+  const listed = (status) => admin("GET", `/api/users/profile-requests?status=${status}`).then((r) => expect(r, 200));
+  const counts = () => admin("GET", "/api/users/profile-requests/counts").then((r) => expect(r, 200).counts);
+
+  await check("the old notifications table accepts the new type and keeps its rows", async () => {
+    const [column] = await sql("SHOW COLUMNS FROM notifications LIKE 'type'");
+    assert.match(column.Type, /profile_request/);
+    assert.equal((await sql("SELECT COUNT(*) AS n FROM notifications WHERE message = 'Old notice'"))[0].n, 1);
+  });
+  await check("a change waits for approval; the record stays as it was", async () => {
+    const sent = expect(
+      await ask({ mobile: "9111111111", address: "99 New Road, Pune", libraryNo: "1", role: "admin", isActive: false }),
+      200,
+      /approval/
+    );
+    assert.deepEqual(Object.keys(sent.request.changes).sort(), ["address", "mobile"]);
+    const row = await userRow("student1@example.com");
+    assert.deepEqual([row.mobile, row.libraryNo, row.role], [before.mobile, before.libraryNo, "user"]);
+    assert.equal((await mine()).request.status, "pending");
+
+    const [request] = await waiting();
+    assert.equal(request.student.libraryNo, "5001");
+    assert.deepEqual(request.changes.find((c) => c.field === "mobile"), {
+      field: "mobile", current: before.mobile, requested: "9111111111",
+    });
+    const { notifications } = expect(await admin("GET", "/api/notifications"), 200);
+    assert.ok(notifications.some((n) => n.type === "profile_request"));
+  });
+  await check("sending again updates the one request; putting values back withdraws it", async () => {
+    expect(await ask({ mobile: "9222222222" }), 200, /updated/);
+    assert.equal((await waiting()).length, 1);
+    expect(await ask({ mobile: before.mobile, address: before.address }), 200, /withdrawn/);
+    assert.equal((await waiting()).length, 0);
+  });
+  await check("bad values, no change and Admin accounts are refused", async () => {
+    expect(await ask({ mobile: "123" }), 400, /Mobile/);
+    expect(await ask({ name: "" }), 400, /Full Name/);
+    expect(await ask({}), 400, /Nothing was changed/);
+    expect(await admin("POST", "/api/auth/me/profile/request", { name: "X Y" }), 403);
+    expect(await guest("POST", "/api/auth/me/profile/request", { name: "X Y" }), 401);
+  });
+  await check("approving saves the change, once", async () => {
+    expect(await ask({ mobile: "9333333333", name: "Renamed Student" }), 200);
+    const [request] = await waiting();
+    expect(await admin("POST", `/api/users/profile-requests/${request.id}/approve`), 200, /approved/);
+    const row = await userRow("student1@example.com");
+    assert.deepEqual([row.mobile, row.name, row.libraryNo], ["9333333333", "Renamed Student", before.libraryNo]);
+    assert.equal((await mine()).request.status, "approved");
+    assert.deepEqual(await counts(), { pending: 0, approved: 1, rejected: 0 });
+    const [done] = (await listed("approved")).requests;
+    assert.deepEqual(done.changes.find((c) => c.field === "mobile"), {
+      field: "mobile", current: before.mobile, requested: "9333333333",
+    });
+    assert.ok(done.reviewedAt);
+    expect(await admin("POST", `/api/users/profile-requests/${request.id}/approve`), 404);
+  });
+  await check("rejecting changes nothing and the student sees the reason", async () => {
+    expect(await ask({ address: "Rejected Road" }), 200);
+    const [request] = await waiting();
+    expect(await admin("POST", `/api/users/profile-requests/${request.id}/reject`, { note: "Bring proof" }), 200);
+    assert.equal((await userRow("student1@example.com")).address, before.address);
+    const { request: latest } = await mine();
+    assert.deepEqual([latest.status, latest.note], ["rejected", "Bring proof"]);
+    const answer = await listed("rejected");
+    assert.deepEqual(answer.counts, { pending: 0, approved: 1, rejected: 1 });
+    assert.deepEqual([answer.requests[0].note, answer.requests[0].changes[0].requested], ["Bring proof", "Rejected Road"]);
+    expect(await admin("GET", "/api/users/profile-requests?status=all"), 400, /Unknown/);
+  });
+  await check("an email already in use cannot be approved; a free one can", async () => {
+    expect(await ask({ email: "legacy.admin@example.com" }), 200);
+    let [request] = await waiting();
+    expect(await admin("POST", `/api/users/profile-requests/${request.id}/approve`), 400, /already uses/);
+    assert.equal((await waiting()).length, 1);
+
+    expect(await ask({ email: "student1.new@example.com" }), 200);
+    [request] = await waiting();
+    expect(await admin("POST", `/api/users/profile-requests/${request.id}/approve`), 200);
+    assert.ok(await userRow("student1.new@example.com"));
+  });
+  await check("the list comes one page at a time, and the search covers every page", async () => {
+    const students = [];
+    for (let n = 1; n <= 12; n++) {
+      await sql(
+        "INSERT INTO users (name, email, libraryNo, role, accountVerified, isActive, createdAt, updatedAt) VALUES (?, ?, ?, 'user', 1, 1, NOW(), NOW())",
+        [`Paging Student ${n}`, `paging${n}@example.com`, `PAGE-${n}`]
+      );
+      const id = (await userRow(`paging${n}@example.com`)).id;
+      students.push(id);
+      await sql(
+        "INSERT INTO profile_requests (userId, changes, status, createdAt, updatedAt) VALUES (?, ?, 'pending', ?, NOW())",
+        [id, JSON.stringify({ dob: "2005-06-15" }), new Date(Date.UTC(2026, 0, n))]
+      );
+    }
+    const get = (query) => admin("GET", `/api/users/profile-requests?${query}`).then((r) => expect(r, 200));
+    const numbers = (answer) => answer.requests.map((r) => r.student.libraryNo);
+
+    const first = await get("");
+    assert.deepEqual([first.total, first.page, first.limit, first.requests.length], [12, 1, 10, 10]);
+    const second = await get("page=2&limit=5");
+    assert.deepEqual(numbers(second), ["PAGE-6", "PAGE-7", "PAGE-8", "PAGE-9", "PAGE-10"]);
+    const past = await get("page=99&limit=5");
+    assert.deepEqual([past.page, numbers(past)], [3, ["PAGE-11", "PAGE-12"]]);
+    assert.equal((await get("limit=1000")).limit, 10);
+
+    const found = await get("search=student+12&limit=5");
+    assert.deepEqual([found.total, numbers(found)], [1, ["PAGE-12"]]);
+    const byValue = await get("search=june+15&page=3&limit=5");
+    assert.deepEqual([byValue.total, byValue.page, byValue.requests.length], [12, 3, 2]);
+    assert.equal((await get("search=nobody")).total, 0);
+
+    await sql(`DELETE FROM users WHERE id IN (${students.join(",")})`);
+  });
+  // Put the record back for the checks that follow
+  await sql("UPDATE users SET email = ?, name = ?, mobile = ?, address = ? WHERE id = ?", [
+    before.email, before.name, before.mobile, before.address, before.id,
+  ]);
 
   console.log("\nImport (cases 4, 7)");
   const uploads = path.join(os.tmpdir(), "pcmcs-uploads");
@@ -527,12 +663,16 @@ const run = async () => {
     ["POST", "/api/users/students/import/1/commit"], ["POST", "/api/users/students/invite"],
     ["GET", "/api/users/students/1"], ["PUT", "/api/users/students/1"],
     ["PATCH", "/api/users/students/1/status"], ["POST", "/api/users/students/1/invite"],
+    ["GET", "/api/users/profile-requests"], ["GET", "/api/users/profile-requests/counts"],
+    ["POST", "/api/users/profile-requests/1/approve"],
+    ["POST", "/api/users/profile-requests/1/reject"],
     ["POST", "/api/books/admin/add"], ["DELETE", "/api/books/1"],
     ["POST", "/api/categories"], ["PUT", "/api/categories/1"], ["DELETE", "/api/categories/1"],
     ["GET", "/api/borrow/overdue"], ["GET", "/api/borrow/stats"], ["GET", "/api/borrow/all"],
     ["GET", "/api/library/visits"], ["POST", "/api/library/visits/1/checkout"],
     ["GET", "/api/library/qr"], ["POST", "/api/library/qr/rotate"],
-    ["POST", "/api/library/holidays"], ["DELETE", "/api/library/holidays/1"],
+    ["POST", "/api/library/holidays"], ["DELETE", "/api/library/holidays/1"], ["PUT", "/api/library/hours"],
+    ["POST", "/api/library/close"], ["DELETE", "/api/library/close"],
   ];
   await check(`a student gets 403 on all ${adminApis.length} admin APIs; a visitor gets 401`, async () => {
     for (const [method, url] of adminApis) {
@@ -591,6 +731,54 @@ const run = async () => {
     expect(await admin("DELETE", `/api/library/holidays/${holiday.id}`), 200);
     for (const who of [admin, studentA]) expect(await who("GET", "/api/notifications"), 200);
     expect(await studentA("PUT", "/api/notifications/mark-read"), 200);
+  });
+  await check("an Admin changes the opening hours; a student left inside a closed day is checked out", async () => {
+    const hours = () => guest("GET", "/api/library/status").then((r) => expect(r, 200).status.schedule);
+    const save = (schedule) => admin("PUT", "/api/library/hours", { schedule });
+    const original = await hours();
+    const allDay = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, { open: "00:00", close: "23:59" }]));
+    expect(await save(allDay), 200, /saved/);
+    assert.deepEqual(await hours(), allDay);
+    expect(await save({ 1: { open: "17:00", close: "10:00" } }), 400, /Monday/);
+    assert.deepEqual(await hours(), allDay);
+
+    const india = new Date(Date.now() + 5.5 * 3600 * 1000);
+    await sql(
+      "INSERT INTO library_visits (userId, visitDate, checkInAt, createdAt, updatedAt) VALUES (?, ?, UTC_TIMESTAMP(), NOW(), NOW())",
+      [studentAId, india.toISOString().slice(0, 10)]
+    );
+    const todayClosed = { ...allDay };
+    delete todayClosed[india.getUTCDay()];
+    assert.equal(expect(await save(todayClosed), 200, /Checked out 1 student/).checkedOut, 1);
+    assert.equal(expect(await studentA("GET", "/api/library/me"), 200).current, null);
+
+    expect(await save(original), 200);
+    assert.deepEqual(await hours(), original);
+  });
+  await check("an Admin closes the library early: students inside are checked out until it reopens", async () => {
+    const status = () => guest("GET", "/api/library/status").then((r) => expect(r, 200).status);
+    const original = (await status()).schedule;
+    const allDay = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, { open: "00:00", close: "23:59" }]));
+    expect(await admin("PUT", "/api/library/hours", { schedule: allDay }), 200);
+    await sql("DELETE FROM library_holidays");
+
+    const india = new Date(Date.now() + 5.5 * 3600 * 1000);
+    await sql(
+      "INSERT INTO library_visits (userId, visitDate, checkInAt, createdAt, updatedAt) VALUES (?, ?, UTC_TIMESTAMP(), NOW(), NOW())",
+      [studentAId, india.toISOString().slice(0, 10)]
+    );
+    assert.equal(expect(await admin("POST", "/api/library/close"), 200, /Checked out 1 student/).checkedOut, 1);
+    assert.equal(expect(await studentA("GET", "/api/library/me"), 200).current, null);
+    const closed = await status();
+    assert.equal(closed.open, false);
+    assert.match(closed.closedEarly, /^\d\d:\d\d$/);
+    const { token } = expect(await admin("GET", "/api/library/qr"), 200);
+    expect(await studentA("POST", "/api/library/scan", { token }), 400, /closed early/);
+    expect(await admin("POST", "/api/library/close"), 400, /already/);
+
+    expect(await admin("DELETE", "/api/library/close"), 200, /reopened/);
+    assert.equal((await status()).open, true);
+    expect(await admin("PUT", "/api/library/hours", { schedule: original }), 200);
   });
   await check("Add New Admin and the create-admin command still work", async () => {
     expect(

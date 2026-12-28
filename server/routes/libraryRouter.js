@@ -10,6 +10,9 @@ import {
   getHolidays,
   addHoliday,
   deleteHoliday,
+  updateHours,
+  closeLibrary,
+  reopenLibrary,
 } from "../controllers/libraryController.js";
 import { isAuthenticated, isAuthorized } from "../middlewares/authMiddleware.js";
 
@@ -28,6 +31,9 @@ router.get("/visits", isAuthenticated, isAuthorized("admin"), getVisits);
 router.post("/visits/:id/checkout", isAuthenticated, isAuthorized("admin"), adminCheckout);
 router.get("/qr", isAuthenticated, isAuthorized("admin"), getQr);
 router.post("/qr/rotate", isAuthenticated, isAuthorized("admin"), rotateQr);
+router.post("/close", isAuthenticated, isAuthorized("admin"), closeLibrary);
+router.delete("/close", isAuthenticated, isAuthorized("admin"), reopenLibrary);
+router.put("/hours", isAuthenticated, isAuthorized("admin"), updateHours);
 router.post("/holidays", isAuthenticated, isAuthorized("admin"), addHoliday);
 router.delete("/holidays/:id", isAuthenticated, isAuthorized("admin"), deleteHoliday);
 

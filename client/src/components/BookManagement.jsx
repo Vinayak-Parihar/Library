@@ -9,6 +9,7 @@ import { fetchBooks, resetBookSlice } from "../store/slices/bookSlice";
 import AddBookPopup from "../popups/AddBookPopup";
 import RecordBookPopup from "../popups/RecordBookPopup";
 import ReadBookPopup from "../popups/ReadBookPopup";
+import useDebouncedValue from "../hooks/useDebouncedValue";
 
 const C = {
   bg: "#faf6f0",
@@ -71,8 +72,9 @@ const BookManagement = () => {
     }
   }, [dispatch, message, error, borrowMessage, borrowError, user]);
 
+  const keyword = useDebouncedValue(searchedKeyword);
   const searchedBooks = books.filter((book) =>
-    book.title?.toLowerCase().includes(searchedKeyword.toLowerCase())
+    book.title?.toLowerCase().includes(keyword.toLowerCase())
   );
 
   const available = books.filter((b) => b.quantity > 0).length;
@@ -273,10 +275,10 @@ const BookManagement = () => {
                         <BookA size={22} color={C.textFaint} />
                       </div>
                       <p style={{ fontSize: 12, color: C.textMuted, margin: 0, fontWeight: 700, fontFamily: "Georgia, serif" }}>
-                        {searchedKeyword ? "No books match your search" : "No books in the catalog"}
+                        {keyword ? "No books match your search" : "No books in the catalog"}
                       </p>
                       <p style={{ fontSize: 10, color: C.textFaint, margin: "5px 0 0" }}>
-                        {searchedKeyword ? "Try a different keyword" : isAdmin ? "Add your first book to get started" : "Check back later"}
+                        {keyword ? "Try a different keyword" : isAdmin ? "Add your first book to get started" : "Check back later"}
                       </p>
                     </td>
                   </tr>

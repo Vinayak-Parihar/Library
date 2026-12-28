@@ -71,7 +71,22 @@ export const runMigrations = async (sequelize) => {
   // 4. Admin-managed student accounts
   await migrateStudentAccounts(sequelize, qi);
 
-  // 5. First admin on a fresh server without shell access (e.g. Hostinger web hosting):
+  // 5. Notifications about student change requests need their own type
+  const { type } = await qi.describeTable("notifications").then((columns) => columns.type);
+  if (!type.includes("profile_request")) {
+    const { NOTIFICATION_TYPES } = await import("../models/notificationModel.js");
+    await qi.changeColumn("notifications", "type", { type: DataTypes.ENUM(...NOTIFICATION_TYPES), allowNull: false });
+    console.log("🔧 notifications can now report change requests");
+  }
+
+  // 6. Decided change requests keep the values they replaced
+  const requestColumns = await qi.describeTable("profile_requests");
+  if (!requestColumns.oldValues) {
+    await qi.addColumn("profile_requests", "oldValues", { type: DataTypes.TEXT, allowNull: true });
+    console.log("🔧 Added profile_requests.oldValues");
+  }
+
+  // 7. First admin on a fresh server without shell access (e.g. Hostinger web hosting):
   //    set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD once. Ignored when any admin exists.
   const { BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD, BOOTSTRAP_ADMIN_NAME } = process.env;
   if (BOOTSTRAP_ADMIN_EMAIL && BOOTSTRAP_ADMIN_PASSWORD && (await User.count({ where: { role: "admin" } })) === 0) {

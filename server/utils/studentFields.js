@@ -111,6 +111,63 @@ export const looksMistypedDomain = (email) => {
   return ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com"].some((real) => oneTypoAway(domain, real));
 };
 
+// What a student may ask to change. The Library Number is fixed by the library.
+export const EDITABLE_FIELDS = ["name", "course", "className", "dob", "gender", "bloodGroup", "mobile", "address", "email"];
+
+// Keep in sync with PROFILE_FIELD_LABELS in client/src/constants/studentFields.js
+export const FIELD_LABELS = {
+  name: "Full Name",
+  course: "Course",
+  className: "Class",
+  dob: "Date of Birth",
+  gender: "Gender",
+  bloodGroup: "Blood Group",
+  mobile: "Mobile Number",
+  address: "Address",
+  email: "Email Address",
+};
+
+/**
+ * Compares a student's edit with their record, checking only what they changed:
+ * a gap elsewhere in an old record must not block the edit.
+ *
+ * Returns { changes: { field: newValue }, errors: string[] }.
+ */
+export const validateProfileEdit = (current, input, { today = new Date() } = {}) => {
+  const edited = EDITABLE_FIELDS.filter(
+    (field) => typeof input[field] === "string" && clean(input[field]) !== clean(current[field])
+  );
+
+  // Start from a record that passes every rule, so only edited fields can fail
+  const candidate = {
+    libraryNo: "0",
+    name: "Sample Name",
+    course: "BCA",
+    className: "FY",
+    dob: `${today.getUTCFullYear() - 20}-01-01`,
+    email: "sample@example.com",
+    gender: "Male",
+    bloodGroup: "O+",
+    mobile: "9000000000",
+    address: "Sample",
+  };
+  for (const field of edited) candidate[field] = input[field];
+  // A class only makes sense together with its course
+  if (edited.includes("course") || edited.includes("className")) {
+    candidate.course = edited.includes("course") ? input.course : current.course;
+    candidate.className = edited.includes("className") ? input.className : current.className;
+  }
+
+  const { values, errors } = validateStudent(candidate, { strict: true, today });
+  const changes = {};
+  if (!errors.length) {
+    for (const field of edited) {
+      if (values[field] !== (current[field] ?? null)) changes[field] = values[field];
+    }
+  }
+  return { changes, errors };
+};
+
 /**
  * Checks and tidies one student record.
  *

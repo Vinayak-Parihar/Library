@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
-import { X, CameraOff } from "lucide-react";
+import { CameraOff } from "lucide-react";
 
-// Full-screen camera view that reads the first QR code it sees and passes its text to onResult.
-// Browsers allow the camera only on HTTPS (or localhost); the caller checks isSecureContext.
-const QrScanner = ({ onResult, onClose }) => {
+// Camera view that reads the first QR code it sees and passes its text to onResult.
+// Browsers allow the camera only on HTTPS (or localhost); the caller checks canUseCamera().
+const QrScanner = ({ onResult }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const doneRef = useRef(false);
@@ -64,27 +64,19 @@ const QrScanner = ({ onResult, onClose }) => {
   }, [onResult]);
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black flex flex-col">
-      <div className="flex items-center justify-between p-4 text-white">
-        <p className="text-sm font-semibold">Scan the QR code on the library door</p>
-        <button onClick={onClose} aria-label="Close scanner" className="p-2 rounded-lg hover:bg-white/10">
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-      <div className="flex-1 relative flex items-center justify-center overflow-hidden">
-        {error ? (
-          <div className="text-center text-white px-8">
-            <CameraOff className="w-10 h-10 mx-auto mb-3 text-orange-400" />
-            <p className="text-sm">{error}</p>
-          </div>
-        ) : (
-          <>
-            <video ref={videoRef} playsInline muted className="absolute inset-0 w-full h-full object-cover" />
-            <div className="relative w-64 h-64 rounded-3xl border-4 border-orange-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]" />
-          </>
-        )}
-        <canvas ref={canvasRef} className="hidden" />
-      </div>
+    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#1a1612] flex items-center justify-center">
+      {error ? (
+        <div className="text-center text-white px-6">
+          <CameraOff className="w-10 h-10 mx-auto mb-3 text-orange-400" />
+          <p className="m-0 text-sm">{error}</p>
+        </div>
+      ) : (
+        <>
+          <video ref={videoRef} playsInline muted className="absolute inset-0 w-full h-full object-cover" />
+          <div className="relative w-3/5 aspect-square rounded-2xl border-4 border-orange-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+        </>
+      )}
+      <canvas ref={canvasRef} className="hidden" />
     </div>
   );
 };

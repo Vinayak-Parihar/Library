@@ -257,12 +257,14 @@ export const updatePassword = (passwords) => async (dispatch) => {
       { withCredentials: true, headers: { "Content-Type": "application/json" } }
     );
     dispatch(updatePasswordSuccess({ message: data.message }));
+    return true;
   } catch (error) {
     dispatch(
       updatePasswordFailure(
         error.response?.data?.message || "Password update failed"
       )
     );
+    return false;
   }
 };
 

@@ -1,34 +1,39 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { logoutUser, resetAuthSlice } from "../store/slices/authSlice";
+import { resetAuthSlice } from "../store/slices/authSlice";
 import { toast } from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
 import { RiAdminFill } from "react-icons/ri";
 import {
-  LayoutDashboard, Book, Library, Users, LogOut,
-  X, BookOpenCheck, Layers, ChevronRight, Tags, DoorOpen, ScanLine
+  LayoutDashboard, Book, Library, Users,
+  X, BookOpenCheck, Layers, ChevronLeft, ChevronRight, Tags, DoorOpen, ScanLine, ClipboardCheck
 } from "lucide-react";
 import { toggleAddNewAdminPopup } from "../store/slices/popUpSlice";
 import AddNewAdmin from "../popups/AddNewAdmin";
 import { Sparkles } from "lucide-react";
 import { CollegeLogo } from "../components/Brand";
-import { COLLEGE_NAME } from "../constants/college";
+import SidebarClock from "../components/SidebarClock";
+import { COLLEGE_SHORT_NAME } from "../constants/college";
+
+// Collapsing applies from this width up. On phones the sidebar is a full-width drawer
+const desktopQuery = window.matchMedia("(min-width: 768px)");
+const watchDesktop = (onChange) => {
+  desktopQuery.addEventListener("change", onChange);
+  return () => desktopQuery.removeEventListener("change", onChange);
+};
 
 const SideBar = ({
   isSideBarOpen,
   setIsSideBarOpen,
+  isCollapsed,
+  onToggleCollapse,
   setSelectedComponent,
   selectedComponent,
 }) => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
+  const isDesktop = useSyncExternalStore(watchDesktop, () => desktopQuery.matches);
+  const collapsed = isCollapsed && isDesktop;
   const { addNewAdminPopup } = useSelector((state) => state.popup);
   const { user, error, message } = useSelector((state) => state.auth);
-
-  const handleLogout = async () => {
-    await dispatch(logoutUser());
-    navigate("/login");
-  };
 
   const handleNavClick = (component) => {
     setSelectedComponent(component);
@@ -39,10 +44,6 @@ const SideBar = ({
     if (error) { toast.error(error); dispatch(resetAuthSlice()); }
     if (message) { toast.success(message); dispatch(resetAuthSlice()); }
   }, [dispatch, error, message]);
-
-  const initials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-    : "?";
 
   // ── Color tokens matching landing/login page ──
   const C = {
@@ -63,12 +64,15 @@ const SideBar = ({
     return (
       <button
         onClick={() => handleNavClick(name)}
+        title={collapsed ? label : undefined}
+        aria-label={label}
         style={{
           width: "100%",
           display: "flex",
           alignItems: "center",
-          gap: 10,
-          padding: "8px 12px",
+          justifyContent: collapsed ? "center" : "flex-start",
+          gap: collapsed ? 0 : 10,
+          padding: collapsed ? "8px 0" : "8px 12px",
           borderRadius: 10,
           border: isActive ? `1.5px solid rgba(249,115,22,0.2)` : "1.5px solid transparent",
           cursor: "pointer",
@@ -120,7 +124,7 @@ const SideBar = ({
           <Icon size={13} color={isActive ? C.orange : C.textMuted} />
         </span>
 
-        <span style={{
+        {!collapsed && <span style={{
           fontSize: 12,
           fontWeight: 600,
           letterSpacing: "0.03em",
@@ -131,14 +135,15 @@ const SideBar = ({
           transition: "color 0.2s",
         }}>
           {label}
-        </span>
+        </span>}
 
-        {isActive && <ChevronRight size={11} color={C.orange} />}
+        {isActive && !collapsed && <ChevronRight size={11} color={C.orange} />}
       </button>
     );
   };
 
   const SectionLabel = ({ label }) => (
+    collapsed ? <div style={{ height: 1, background: C.border, margin: "10px 6px" }} /> :
     <p style={{
       padding: "14px 12px 5px",
       fontSize: 8,
@@ -174,8 +179,8 @@ const SideBar = ({
           position: "fixed",
           top: 0, left: 0,
           zIndex: 50,
-          height: "100vh",
-          width: 232,
+          height: "100dvh",
+          width: collapsed ? 72 : 232,
           display: "flex",
           flexDirection: "column",
           background: C.bg,
@@ -183,53 +188,63 @@ const SideBar = ({
           boxShadow: "4px 0 32px rgba(0,0,0,0.06)",
           fontFamily: "'Georgia', serif",
         }}
-        className={`transition-transform duration-500 ease-in-out ${isSideBarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}
+        className={`transition-[translate,width] duration-300 ease-in-out ${isSideBarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}
       >
 
         {/* Orange accent bar top */}
         <div style={{ height: 3, background: `linear-gradient(90deg, ${C.orange}, ${C.orangeDeep})`, flexShrink: 0 }} />
 
-        {/* Mobile close */}
-        <button
-          onClick={() => setIsSideBarOpen(false)}
-          style={{
-            position: "absolute", top: 14, right: 14,
-            padding: 6,
-            background: C.bgDeep,
-            border: `1px solid ${C.border}`,
-            borderRadius: 8,
-            cursor: "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center",
-          }}
-          className="md:hidden"
+        {/* ── Logo, brand name and collapse / close buttons ── */}
+        <div
+          className={`flex items-center ${collapsed ? "flex-col gap-2" : "gap-2.5"}`}
+          style={{ padding: collapsed ? "12px 0 10px" : "12px 14px", borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}
         >
-          <X size={13} color={C.textMuted} />
-        </button>
+          <CollegeLogo size={36} />
 
-        {/* ── Logo ── */}
-        <div style={{
-          padding: "18px 16px 16px",
-          borderBottom: `1px solid ${C.border}`,
-          flexShrink: 0,
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-            <CollegeLogo size={40} />
-            <div style={{ paddingRight: 24 }}>
-              <p style={{ color: C.textPrimary, fontWeight: 800, fontSize: 10.5, fontFamily: "'Georgia', serif", margin: 0, lineHeight: 1.3 }}>
-                {COLLEGE_NAME}
+          {!collapsed && (
+            <div className="flex-1 min-w-0">
+              <p style={{ color: C.textPrimary, fontSize: 15, fontWeight: 800, letterSpacing: "0.08em", margin: 0, lineHeight: 1.1 }}>
+                {COLLEGE_SHORT_NAME}
               </p>
-              <p style={{ color: C.textFaint, fontSize: 8, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase", marginTop: 3, fontFamily: "system-ui", lineHeight: 1, margin: 0, marginTop: 4 }}>
-                Library OS
+              <p style={{ color: C.textMuted, fontSize: 8, fontWeight: 700, letterSpacing: "0.25em", textTransform: "uppercase", margin: "3px 0 0", fontFamily: "system-ui" }}>
+                Library
               </p>
             </div>
-          </div>
+          )}
+
+          {/* Larger screens: collapse or expand */}
+          <button
+            id="sidebarToggleBtn"
+            type="button"
+            onClick={onToggleCollapse}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            className="hidden md:flex items-center justify-center"
+            style={{ width: 26, height: 26, flexShrink: 0, background: C.bgDeep, border: `1px solid ${C.border}`, borderRadius: 8, cursor: "pointer" }}
+          >
+            {collapsed ? <ChevronRight size={14} color={C.textMuted} /> : <ChevronLeft size={14} color={C.textMuted} />}
+          </button>
+
+          {/* Phones: close the drawer */}
+          <button
+            type="button"
+            onClick={() => setIsSideBarOpen(false)}
+            aria-label="Close menu"
+            className="flex items-center justify-center md:hidden"
+            style={{ width: 26, height: 26, flexShrink: 0, background: C.bgDeep, border: `1px solid ${C.border}`, borderRadius: 8, cursor: "pointer" }}
+          >
+            <X size={13} color={C.textMuted} />
+          </button>
         </div>
 
         {/* ── Navigation ── */}
-        <nav style={{ flex: 1, padding: "4px 12px", overflowY: "auto" }}>
+        <nav style={{ flex: 1, padding: collapsed ? "4px 10px" : "4px 12px", overflowY: "auto" }}>
 
           <SectionLabel label="Core" />
           <NavItem name="dashboard" icon={LayoutDashboard} label="Dashboard" />
+          {user?.role === "user" && <NavItem name="library" icon={ScanLine} label="Library Check-in" />}
+          {user?.role === "admin" && <NavItem name="visits" icon={DoorOpen} label="Library Visits" />}
           <NavItem name="books" icon={Book} label="Catalog" />
           <NavItem name="ai" icon={Sparkles} label="AI Picks" />
 
@@ -239,17 +254,20 @@ const SideBar = ({
               <NavItem name="catalog" icon={Library} label="Inventory" />
               <NavItem name="categories" icon={Tags} label="Categories" />
               <NavItem name="users" icon={Users} label="User Base" />
-              <NavItem name="visits" icon={DoorOpen} label="Library Visits" />
+              <NavItem name="requests" icon={ClipboardCheck} label="Change Requests" />
 
               <div style={{ marginTop: 8 }}>
                 <button
                   onClick={() => dispatch(toggleAddNewAdminPopup())}
+                  title={collapsed ? "New Admin" : undefined}
+                  aria-label="New Admin"
                   style={{
                     width: "100%",
                     display: "flex",
                     alignItems: "center",
-                    gap: 10,
-                    padding: "8px 12px",
+                    justifyContent: collapsed ? "center" : "flex-start",
+                    gap: collapsed ? 0 : 10,
+                    padding: collapsed ? "8px 0" : "8px 12px",
                     borderRadius: 10,
                     border: `1.5px dashed rgba(249,115,22,0.35)`,
                     background: "rgba(249,115,22,0.04)",
@@ -274,9 +292,9 @@ const SideBar = ({
                   }}>
                     <RiAdminFill size={13} color={C.orange} />
                   </span>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: C.orange, letterSpacing: "0.04em", fontFamily: "system-ui" }}>
+                  {!collapsed && <span style={{ fontSize: 11, fontWeight: 700, color: C.orange, letterSpacing: "0.04em", fontFamily: "system-ui" }}>
                     New Admin
-                  </span>
+                  </span>}
                 </button>
               </div>
             </>
@@ -285,103 +303,17 @@ const SideBar = ({
           {user?.role === "user" && (
             <>
               <SectionLabel label="Personal" />
-              <NavItem name="library" icon={ScanLine} label="Library Check-in" />
               <NavItem name="my borrowed books" icon={BookOpenCheck} label="My Records" />
             </>
           )}
 
         </nav>
 
-        {/* ── Bottom ── */}
-        <div style={{
-          padding: "10px 12px 14px",
-          borderTop: `1px solid ${C.border}`,
-          display: "flex",
-          flexDirection: "column",
-          gap: 3,
-          flexShrink: 0,
-        }}>
-
-          {/* User card */}
-          <div style={{
-            padding: "10px 12px",
-            background: C.bgDeep,
-            border: `1.5px solid ${C.border}`,
-            borderRadius: 12,
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-          }}>
-            <div style={{
-              width: 34, height: 34,
-              borderRadius: 9,
-              overflow: "hidden",
-              flexShrink: 0,
-              border: `2px solid rgba(249,115,22,0.25)`,
-              boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            }}>
-              {user?.avatar?.url ? (
-                <img src={user.avatar.url} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              ) : (
-                <div style={{
-                  width: "100%", height: "100%",
-                  background: `linear-gradient(135deg, ${C.orange}, ${C.orangeDeep})`,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                }}>
-                  <span style={{ color: "#fff", fontSize: 11, fontWeight: 800, fontFamily: "system-ui" }}>{initials}</span>
-                </div>
-              )}
-            </div>
-
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ color: C.textPrimary, fontSize: 12, fontWeight: 700, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "'Georgia', serif" }}>
-                {user?.name || "Guest"}
-              </p>
-              <p style={{ color: C.textMuted, fontSize: 9, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontFamily: "system-ui", marginTop: 2 }}>
-                {user?.email || "—"}
-              </p>
-            </div>
-
-            {/* Online dot */}
-            <span style={{
-              width: 7, height: 7,
-              borderRadius: "50%",
-              background: "#22c55e",
-              flexShrink: 0,
-              boxShadow: "0 0 6px rgba(34,197,94,0.5)",
-            }} />
-          </div>
-
-          {/* Logout */}
-          <button
-            onClick={handleLogout}
-            style={{
-              width: "100%",
-              display: "flex", alignItems: "center", gap: 10,
-              padding: "8px 12px",
-              borderRadius: 10,
-              border: "1.5px solid transparent",
-              background: "transparent",
-              cursor: "pointer",
-              transition: "all 0.2s",
-            }}
-            onMouseEnter={e => { e.currentTarget.style.background = "#fef2f2"; e.currentTarget.style.borderColor = "#fecaca"; }}
-            onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.borderColor = "transparent"; }}
-          >
-            <span style={{
-              width: 28, height: 28, borderRadius: 8,
-              background: C.bgDeep,
-              border: `1px solid ${C.border}`,
-              display: "flex", alignItems: "center", justifyContent: "center",
-            }}>
-              <LogOut size={13} color="#ef4444" />
-            </span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "#ef4444", letterSpacing: "0.03em", fontFamily: "system-ui" }}>
-              Sign Out
-            </span>
-          </button>
-
+        {/* ── Date and time ── */}
+        <div style={{ padding: collapsed ? "12px 4px" : "14px 16px 16px", borderTop: `1px solid ${C.border}`, flexShrink: 0 }}>
+          <SidebarClock compact={collapsed} />
         </div>
+
       </aside>
 
       {addNewAdminPopup && <AddNewAdmin />}

@@ -6,12 +6,20 @@ const api = axios.create({ baseURL: `${API_BASE}/library`, withCredentials: true
 export const errorMessage = (error, fallback = "Something went wrong") =>
   error.response?.data?.message || fallback;
 
+// Sent on the window after a check-in or check-out, so an open page can reload
+export const LIBRARY_SCANNED = "library:scanned";
+// Browsers give the camera only to https:// pages (and localhost)
+export const canUseCamera = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+
 export const scanLibrary = (token) => api.post("/scan", { token }).then((r) => r.data);
 export const fetchMyLibrary = () => api.get("/me").then((r) => r.data);
 export const fetchVisits = (date) => api.get("/visits", { params: { date } }).then((r) => r.data);
 export const checkoutVisit = (id) => api.post(`/visits/${id}/checkout`).then((r) => r.data);
 export const fetchQrToken = () => api.get("/qr").then((r) => r.data);
 export const rotateQrToken = () => api.post("/qr/rotate").then((r) => r.data);
+export const closeLibrary = () => api.post("/close").then((r) => r.data);
+export const reopenLibrary = () => api.delete("/close").then((r) => r.data);
+export const updateHours = (schedule) => api.put("/hours", { schedule }).then((r) => r.data);
 export const fetchHolidays = () => api.get("/holidays").then((r) => r.data);
 export const addHoliday = (date, reason) => api.post("/holidays", { date, reason }).then((r) => r.data);
 export const deleteHoliday = (id) => api.delete(`/holidays/${id}`).then((r) => r.data);
@@ -58,6 +66,27 @@ export const todayIST = () =>
   new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+// Neighbouring days with the same hours together; `text` is null for closed days
+export const groupHours = (schedule) =>
+  WEEK.reduce((groups, day) => {
+    const text = schedule[day] ? hoursText(schedule[day]) : null;
+    const last = groups[groups.length - 1];
+    if (last && last.text === text) last.to = day;
+    else groups.push({ from: day, to: day, text });
+    return groups;
+  }, []);
+export const dayRange = ({ from, to }, short = false) => {
+  const name = (day) => (short ? DAY_NAMES[day].slice(0, 3) : DAY_NAMES[day]);
+  return from === to ? name(from) : `${name(from)} to ${name(to)}`;
+};
+// "Closed on Sundays and holidays"
+export const closedText = (schedule) => {
+  const names = [...WEEK.filter((day) => !schedule[day]).map((day) => `${DAY_NAMES[day]}s`), "holidays"];
+  const last = names.pop();
+  return names.length ? `Closed on ${names.join(", ")} and ${last}` : `Closed on ${last}`;
+};
 
 // Public: opening hours and upcoming holidays, no login needed (landing page)
 export const fetchPublicStatus = () => api.get("/status").then((r) => r.data);

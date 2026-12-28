@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { ScanLine, LogIn, Clock, CalendarOff, DoorOpen, DoorClosed, Smartphone } from "lucide-react";
-import QrScanner from "./QrScanner";
+import ScanModal from "./ScanModal";
 import {
+  LIBRARY_SCANNED,
+  canUseCamera,
   fetchMyLibrary,
-  scanLibrary,
-  tokenFromQr,
   errorMessage,
+  to12h,
   formatTime,
   formatDate,
   formatDuration,
@@ -20,7 +21,6 @@ const METHOD_LABEL = { scan: "Scanned", auto: "Auto (closing)", admin: "By admin
 const LibraryCheckIn = () => {
   const [data, setData] = useState(null);
   const [scanning, setScanning] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     fetchMyLibrary()
@@ -30,29 +30,11 @@ const LibraryCheckIn = () => {
 
   useEffect(() => {
     load();
+    window.addEventListener(LIBRARY_SCANNED, load);
+    return () => window.removeEventListener(LIBRARY_SCANNED, load);
   }, [load]);
 
-  const handleResult = useCallback(
-    async (text) => {
-      setScanning(false);
-      const token = tokenFromQr(text);
-      if (!token) {
-        toast.error("That is not the library QR code");
-        return;
-      }
-      setBusy(true);
-      try {
-        const res = await scanLibrary(token);
-        toast.success(res.message);
-        load();
-      } catch (e) {
-        toast.error(errorMessage(e, "Scan failed"));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [load]
-  );
+  const cameraReady = canUseCamera();
 
   if (!data) {
     return (
@@ -63,7 +45,6 @@ const LibraryCheckIn = () => {
   }
 
   const { status, current, visits, holidays } = data;
-  const canUseCamera = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 
   return (
     <main className="p-7 pb-10 min-h-full bg-[#faf6f0]" style={{ fontFamily: "system-ui, sans-serif" }}>
@@ -91,18 +72,17 @@ const LibraryCheckIn = () => {
                 </>
               )}
             </div>
-            {canUseCamera && (
+            {cameraReady && (
               <button
                 onClick={() => setScanning(true)}
-                disabled={busy}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:bg-gray-300 text-white text-[11px] font-extrabold tracking-[0.15em] uppercase shadow-lg shadow-orange-500/25"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-extrabold tracking-[0.15em] uppercase shadow-lg shadow-orange-500/25"
               >
                 <ScanLine className="w-4 h-4" />
                 {current ? "Scan to check out" : "Scan to check in"}
               </button>
             )}
           </div>
-          {!canUseCamera && (
+          {!cameraReady && (
             <div className="mt-5 flex items-start gap-3 rounded-xl bg-[#faf6f0] border border-[#e8ddd0] p-4 text-[12px] text-[#a89070]">
               <Smartphone className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
               <span>
@@ -124,6 +104,8 @@ const LibraryCheckIn = () => {
           <p className="text-[12px] text-[#a89070] mb-4">
             {status.holiday
               ? `Holiday today: ${status.holiday.reason}`
+              : status.closedEarly
+              ? `Closed early today, at ${to12h(status.closedEarly)}`
               : status.hours
               ? `Today: ${hoursText(status.hours, " to ")}`
               : "Closed today"}
@@ -192,7 +174,7 @@ const LibraryCheckIn = () => {
         )}
       </div>
 
-      {scanning && <QrScanner onResult={handleResult} onClose={() => setScanning(false)} />}
+      {scanning && <ScanModal onClose={() => setScanning(false)} />}
     </main>
   );
 };

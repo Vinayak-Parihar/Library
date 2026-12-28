@@ -42,7 +42,6 @@ const C = {
 const UserDashboard = () => {
   const dispatch = useDispatch();
   const { myBorrows = [], borrowHistory = [] } = useSelector((state) => state.borrow);
-  const { user } = useSelector((state) => state.auth);
 
   const [totalBorrowedBooks, setTotalBorrowedBooks] = useState(0);
   const [totalReturnedBooks, setTotalReturnedBooks] = useState(0);
@@ -107,10 +106,6 @@ const UserDashboard = () => {
     transition: `opacity 0.5s ease ${delay}ms, transform 0.5s ease ${delay}ms`,
   });
 
-  const initials = user?.name
-    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-    : "?";
-
   return (
     <main
       style={{
@@ -173,65 +168,6 @@ const UserDashboard = () => {
           </p>
         </div>
 
-        {/* User greeting chip */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "8px 14px",
-            background: C.bgCard,
-            border: `1.5px solid ${C.border}`,
-            borderRadius: 12,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-          }}
-        >
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              overflow: "hidden",
-              border: `2px solid rgba(249,115,22,0.25)`,
-              flexShrink: 0,
-            }}
-          >
-            {user?.avatar?.url ? (
-              <img
-                src={user.avatar.url}
-                alt="avatar"
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  background: `linear-gradient(135deg, ${C.orange}, ${C.orangeDeep})`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <span style={{ color: "#fff", fontSize: 10, fontWeight: 800 }}>{initials}</span>
-              </div>
-            )}
-          </div>
-          <div>
-            <p
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: C.textPrimary,
-                margin: 0,
-                fontFamily: "Georgia, serif",
-              }}
-            >
-              {user?.name?.split(" ")[0] || "Reader"}
-            </p>
-            <p style={{ fontSize: 9, color: C.textMuted, margin: 0 }}>Active Member</p>
-          </div>
-        </div>
       </div>
 
       {/* ── Stat cards row ── */}
@@ -443,14 +379,8 @@ const UserDashboard = () => {
       </div>
 
       {/* ── Main content row ── */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr 300px",
-          gap: 16,
-          alignItems: "start",
-        }}
-      >
+      {/* Stacked on phones; three columns only when there is room */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[1fr_1fr_300px] gap-4 items-start">
         {/* ── Quote card ── */}
         <div
           style={{
@@ -627,13 +557,13 @@ const UserDashboard = () => {
 
         {/* ── Pie chart ── */}
         <div
+          className="lg:col-span-2 xl:col-span-1 xl:row-span-2"
           style={{
             ...cardStyle(380),
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             gap: 0,
-            gridRow: "span 2",
           }}
         >
           <div style={{ width: "100%", marginBottom: 16 }}>
@@ -764,12 +694,7 @@ const UserDashboard = () => {
         </div>
 
         {/* ── Currently reading / recent borrows ── */}
-        <div
-          style={{
-            ...cardStyle(440),
-            gridColumn: "span 2",
-          }}
-        >
+        <div className="lg:col-span-2" style={cardStyle(440)}>
           <div
             style={{
               display: "flex",

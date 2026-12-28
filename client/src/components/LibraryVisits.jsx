@@ -6,8 +6,10 @@ import {
 } from "lucide-react";
 import {
   fetchVisits, checkoutVisit, fetchQrToken, rotateQrToken, fetchHolidays, addHoliday, deleteHoliday,
-  errorMessage, formatTime, formatDate, formatDuration, todayIST, scanUrl, hoursText,
+  errorMessage, formatTime, formatDate, formatDuration, todayIST, scanUrl, hoursText, groupHours, dayRange, closedText, to12h,
 } from "../api/library";
+import useDebouncedValue from "../hooks/useDebouncedValue";
+import LibraryHours from "./LibraryHours";
 
 const METHOD_BADGE = {
   scan: { label: "Scanned", cls: "bg-[#f5ede0] text-[#a89070] border-[#e8ddd0]" },
@@ -20,9 +22,7 @@ const label = "text-[10px] font-bold tracking-[0.2em] uppercase text-[#a89070]";
 
 // A4 poster (150 dpi) with the QR, title and opening hours. Download and Print
 // both use this image, so the file and the printout look the same.
-const POSTER_HOURS = "Mon to Fri 10:00 AM to 5:00 PM  ·  Sat 10:00 AM to 1:00 PM";
-
-const buildPoster = async (link) => {
+const buildPoster = async (link, schedule) => {
   const W = 1240;
   const H = 1754;
   const canvas = document.createElement("canvas");
@@ -63,40 +63,55 @@ const buildPoster = async (link) => {
   ctx.font = "bold 40px Georgia, serif";
   ctx.fillText("Library hours", W / 2, 1400);
   ctx.fillStyle = "#555555";
-  ctx.font = "36px Georgia, serif";
-  ctx.fillText(POSTER_HOURS, W / 2, 1460);
-  ctx.fillText("Closed on Sundays and holidays", W / 2, 1512);
+  ctx.font = "32px Georgia, serif";
+  const open = groupHours(schedule)
+    .filter((group) => group.text)
+    .map((group) => `${dayRange(group, true)} ${group.text.replace(" – ", " to ")}`);
+  // Two groups to a line: at most four lines
+  const lines = [];
+  for (let i = 0; i < open.length; i += 2) lines.push(open.slice(i, i + 2).join("  ·  "));
+  if (!lines.length) lines.push("Closed until further notice");
+  lines.push(closedText(schedule));
+  lines.forEach((line, i) => ctx.fillText(line, W / 2, 1452 + i * 44, W - 80));
 
   ctx.fillStyle = "#a89070";
   ctx.font = "26px system-ui, sans-serif";
-  ctx.fillText("Not checked out by closing time? You are checked out automatically.", W / 2, 1640);
+  ctx.fillText("Not checked out by closing time? You are checked out automatically.", W / 2, 1706);
 
   return canvas.toDataURL("image/png");
 };
 
 // ─── Door QR card ───────────────────────────────────────────────────────────
-const DoorQr = () => {
-  const [url, setUrl] = useState("");
+const DoorQr = ({ schedule }) => {
+  const [token, setToken] = useState("");
   const [image, setImage] = useState("");
   const [poster, setPoster] = useState("");
   const [confirming, setConfirming] = useState(false);
-
-  const show = useCallback(async (token) => {
-    const link = scanUrl(token);
-    setUrl(link);
-    const [qr, full] = await Promise.all([
-      QRCode.toDataURL(link, { width: 640, margin: 2, errorCorrectionLevel: "M" }),
-      buildPoster(link),
-    ]);
-    setImage(qr);
-    setPoster(full);
-  }, []);
+  const url = token ? scanUrl(token) : "";
+  // As text, so the poster is redrawn only when the hours really change
+  const hours = schedule ? JSON.stringify(schedule) : "";
 
   useEffect(() => {
     fetchQrToken()
-      .then((d) => show(d.token))
+      .then((d) => setToken(d.token))
       .catch((e) => toast.error(errorMessage(e, "Could not load the QR code")));
-  }, [show]);
+  }, []);
+
+  useEffect(() => {
+    if (!url || !hours) return;
+    let latest = true;
+    Promise.all([
+      QRCode.toDataURL(url, { width: 640, margin: 2, errorCorrectionLevel: "M" }),
+      buildPoster(url, JSON.parse(hours)),
+    ]).then(([qr, full]) => {
+      if (!latest) return;
+      setImage(qr);
+      setPoster(full);
+    });
+    return () => {
+      latest = false;
+    };
+  }, [url, hours]);
 
   useEffect(() => {
     if (!confirming) return;
@@ -108,7 +123,7 @@ const DoorQr = () => {
     setConfirming(false);
     try {
       const d = await rotateQrToken();
-      await show(d.token);
+      setToken(d.token);
       toast.success(d.message);
     } catch (e) {
       toast.error(errorMessage(e, "Could not create a new QR code"));
@@ -242,7 +257,7 @@ const Holidays = () => {
         </div>
       </form>
       {holidays.length === 0 ? (
-        <p className="text-[11px] text-[#c4a882] text-center py-2">No upcoming holidays. Sundays are always closed.</p>
+        <p className="text-[11px] text-[#c4a882] text-center py-2">No upcoming holidays.</p>
       ) : (
         <ul className="space-y-1.5">
           {holidays.map((h) => (
@@ -269,6 +284,7 @@ const LibraryVisits = () => {
   const [data, setData] = useState(null);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(
@@ -308,7 +324,7 @@ const LibraryVisits = () => {
   };
 
   const visits = data?.visits || [];
-  const q = query.trim().toLowerCase();
+  const q = debouncedQuery.trim().toLowerCase();
   const matchesQuery = (u) => !q || [u.name, u.email, u.libraryNo, u.course].some((x) => x?.toLowerCase().includes(q));
   const FILTERS = {
     all: () => true,
@@ -375,7 +391,7 @@ const LibraryVisits = () => {
               {status.open ? "Open" : "Closed"}
               <span className="font-semibold opacity-70">
                 {" · "}
-                {status.holiday ? status.holiday.reason : status.hours ? `today ${hoursText(status.hours)}` : "today"}
+                {status.holiday ? status.holiday.reason : status.closedEarly ? `closed early at ${to12h(status.closedEarly)}` : status.hours ? `today ${hoursText(status.hours)}` : "today"}
               </span>
             </span>
           </div>
@@ -529,7 +545,8 @@ const LibraryVisits = () => {
         </div>
 
         <div className="space-y-5">
-          <DoorQr />
+          {status && <LibraryHours schedule={status.schedule} onSaved={load} />}
+          <DoorQr schedule={status?.schedule} />
           <Holidays />
         </div>
       </div>
