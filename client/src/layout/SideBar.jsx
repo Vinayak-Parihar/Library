@@ -243,6 +243,7 @@ const SideBar = ({
 
           <SectionLabel label="Core" />
           <NavItem name="dashboard" icon={LayoutDashboard} label="Dashboard" />
+          {user?.role === "user" && <NavItem name="library" icon={ScanLine} label="Library Check-in" />}
           <NavItem name="books" icon={Book} label="Catalog" />
           <NavItem name="ai" icon={Sparkles} label="AI Picks" />
 
@@ -302,7 +303,6 @@ const SideBar = ({
           {user?.role === "user" && (
             <>
               <SectionLabel label="Personal" />
-              <NavItem name="library" icon={ScanLine} label="Library Check-in" />
               <NavItem name="my borrowed books" icon={BookOpenCheck} label="My Records" />
             </>
           )}

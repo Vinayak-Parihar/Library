@@ -6,6 +6,11 @@ const api = axios.create({ baseURL: `${API_BASE}/library`, withCredentials: true
 export const errorMessage = (error, fallback = "Something went wrong") =>
   error.response?.data?.message || fallback;
 
+// Sent on the window after a check-in or check-out, so an open page can reload
+export const LIBRARY_SCANNED = "library:scanned";
+// Browsers give the camera only to https:// pages (and localhost)
+export const canUseCamera = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+
 export const scanLibrary = (token) => api.post("/scan", { token }).then((r) => r.data);
 export const fetchMyLibrary = () => api.get("/me").then((r) => r.data);
 export const fetchVisits = (date) => api.get("/visits", { params: { date } }).then((r) => r.data);

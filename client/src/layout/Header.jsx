@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "../store/slices/authSlice";
-import { Bell, LogOut, User, Trash2 } from "lucide-react";
+import { Bell, LogOut, User, Trash2, ScanLine } from "lucide-react";
+import toast from "react-hot-toast";
+import ScanModal from "../components/ScanModal";
+import { canUseCamera } from "../api/library";
 import { useNavigate } from "react-router-dom";
 import ProfilePopup from "../popups/ProfilePopup";
 import { fetchNotifications, markAllNotificationsRead, deleteNotification } from "../store/slices/notificationSlice";
@@ -27,6 +30,7 @@ const Header = () => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [profilePopupOpen, setProfilePopupOpen] = useState(false);
 
+  const [scanning, setScanning] = useState(false);
   const profileRef = useRef(null);
   const notifRef = useRef(null);
 
@@ -46,6 +50,13 @@ const Header = () => {
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
+
+  const openScanner = () => {
+    setNotifOpen(false);
+    setProfileOpen(false);
+    if (canUseCamera()) setScanning(true);
+    else toast.error("Scanning here needs a secure https:// address. Use your phone's camera on the door QR code instead.");
+  };
 
   const handleLogout = async () => {
     await dispatch(logoutUser());
@@ -162,6 +173,21 @@ const Header = () => {
 
           {/* ── RIGHT ── */}
           <div style={styles.rightSection}>
+
+            {/* Students: scan the library door QR code from any page */}
+            {user?.role === "user" && (
+              <button
+                type="button"
+                onClick={openScanner}
+                aria-label="Scan library QR code"
+                title="Scan library QR code"
+                style={styles.iconBtn(false)}
+                onMouseEnter={e => e.currentTarget.style.background = "#f5ede0"}
+                onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+              >
+                <ScanLine size={24} />
+              </button>
+            )}
 
             {/* Notifications */}
             <div className="static sm:relative" ref={notifRef}>
@@ -371,6 +397,7 @@ const Header = () => {
         </div>
       </header>
 
+      {scanning && <ScanModal onClose={() => setScanning(false)} />}
       {profilePopupOpen && <ProfilePopup onClose={() => setProfilePopupOpen(false)} />}
     </>
   );
