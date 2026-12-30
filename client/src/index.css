@@ -482,3 +482,55 @@
 @media (min-width: 1280px) {
   :root { --page-pad-x: 32px; }
 }
+
+/* The scan screen (pages/Scan.jsx): the first thing the installed app shows.
+   With the camera (.scan-live) the picture fills the screen and everything sits on top of it.
+   Without it: greeting on a dark band, a card overlapping it, the dashboard button at the bottom. */
+.scan-screen { display: flex; flex-direction: column; min-height: 100dvh; }
+.scan-head {
+  padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem 5rem;
+  border-radius: 0 0 2rem 2rem;
+}
+.scan-head, .scan-card, .scan-foot { width: 100%; max-width: 28rem; margin-inline: auto; }
+.scan-card {
+  position: relative;
+  width: calc(100% - 2rem);
+  /* On short phones the square camera shrinks, so the button stays on screen */
+  max-width: min(26rem, max(16rem, calc(100dvh - 21rem)));
+  margin-top: -3.5rem;
+}
+.scan-foot { margin-top: auto; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+@media (min-width: 640px) {
+  .scan-head { margin-top: 1.5rem; border-radius: 2rem; }
+  .scan-foot { margin-top: 0; }
+}
+/* A phone held sideways: greeting and button on the left, camera on the right */
+@media (orientation: landscape) and (max-height: 540px) {
+  .scan-screen {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 18rem);
+    grid-template-rows: 1fr auto;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem;
+  }
+  .scan-head { margin: 0; padding: 1.25rem; border-radius: 1.5rem; }
+  .scan-card { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 100%; max-width: min(18rem, calc(100dvh - 4rem)); margin: 0 auto; }
+  .scan-foot { margin: 0; padding: 0; }
+}
+
+/* Camera behind the whole screen. The greeting and button stay above the dimmed picture. */
+.scan-live .scan-head, .scan-live .scan-foot { position: relative; z-index: 10; }
+.scan-live .scan-head { padding-bottom: 1rem; }
+.scan-live .scan-card { margin-block: auto; max-width: 26rem; }
+.scan-aim { width: min(17rem, 70vw, max(10rem, calc(100dvh - 24rem))); }
+@media (min-width: 640px) {
+  .scan-live .scan-foot { margin-bottom: 1rem; }
+}
+/* Held sideways, the frame stays in the middle, where the camera is read */
+@media (orientation: landscape) and (max-height: 540px) {
+  .scan-live { grid-template-columns: 1fr 16rem 1fr; }
+  .scan-live .scan-head { grid-column: 1; grid-row: 1 / 3; }
+  .scan-live .scan-card { grid-column: 2; grid-row: 1 / 3; max-width: 16rem; margin: auto; }
+  .scan-live .scan-foot { grid-column: 3; grid-row: 2; }
+  .scan-live .scan-aim { width: min(15rem, calc(100dvh - 6rem)); }
+}

@@ -30,8 +30,8 @@ const CORNERS = [
 ];
 
 // The aiming frame drawn over the camera picture
-const Viewfinder = () => (
-  <div className="qr-enter relative w-[70%] aspect-square" aria-hidden="true">
+const Viewfinder = ({ className = "w-[70%]" }) => (
+  <div className={`qr-enter relative aspect-square ${className}`} aria-hidden="true">
     <style>{ANIMATION}</style>
     {/* Dims everything outside the frame */}
     <div className="absolute inset-0 rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]" />
@@ -57,7 +57,9 @@ const READ_SIZE = 480; // pixels
 
 // Camera view that reads the first QR code it sees and passes its text to onResult.
 // Browsers allow the camera only on HTTPS (or localhost); the caller checks canUseCamera().
-const QrScanner = ({ onResult }) => {
+// full: the picture fills the whole screen behind the page, and only the aiming frame takes room.
+// The frame must stay near the middle of the screen, because that is the part that is read.
+const QrScanner = ({ onResult, full = false }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const doneRef = useRef(false);
@@ -92,7 +94,11 @@ const QrScanner = ({ onResult }) => {
     };
 
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment" }, audio: false })
+      .getUserMedia({
+        // A sharper picture when it covers the whole screen
+        video: { facingMode: "environment", ...(full && { width: { ideal: 1280 }, height: { ideal: 720 } }) },
+        audio: false,
+      })
       .then((s) => {
         if (cancelled) {
           s.getTracks().forEach((t) => t.stop());
@@ -116,7 +122,25 @@ const QrScanner = ({ onResult }) => {
       clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [onResult]);
+  }, [onResult, full]);
+
+  if (full) {
+    if (error) {
+      return (
+        <div className="relative rounded-3xl bg-white/10 px-6 py-10 text-center text-white" role="alert">
+          <CameraOff className="w-10 h-10 mx-auto mb-3 text-orange-400" />
+          <p className="m-0 text-sm">{error}</p>
+        </div>
+      );
+    }
+    return (
+      <>
+        <video ref={videoRef} playsInline muted className="fixed inset-0 w-full h-full object-cover" />
+        <Viewfinder className="scan-aim mx-auto" />
+        <canvas ref={canvasRef} className="hidden" />
+      </>
+    );
+  }
 
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-dark flex items-center justify-center">

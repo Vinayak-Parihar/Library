@@ -48,6 +48,13 @@ export const to12h = (hhmm) => {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 export const hoursText = (hours, sep = " – ") => `${to12h(hours.open)}${sep}${to12h(hours.close)}`;
+// One line on whether the library is open, from the status the server sends
+export const libraryText = (status) => {
+  if (status.holiday) return `Library closed today: ${status.holiday.reason}`;
+  if (status.closedEarly) return `Library closed early today, at ${to12h(status.closedEarly)}`;
+  if (!status.hours) return "Library closed today";
+  return `Library ${status.open ? "open" : "closed"} now · today ${hoursText(status.hours)}`;
+};
 export const formatDate = (dateStr) =>
   new Date(`${dateStr}T00:00:00Z`).toLocaleDateString("en-IN", {
     timeZone: "UTC",

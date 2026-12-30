@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { DoorClosed, DoorOpen, LogIn, LogOut, Timer } from "lucide-react";
 import {
-  LIBRARY_SCANNED, errorMessage, fetchMyLibrary, formatDate, formatDuration, formatTime, hoursText, to12h,
+  LIBRARY_SCANNED, errorMessage, fetchMyLibrary, formatDate, formatDuration, formatTime, libraryText,
 } from "../api/library";
 import InstallCard from "./InstallCard";
 
@@ -11,13 +11,6 @@ import PageHeader from "./ui/PageHeader";
 const CARD = "rounded-2xl bg-white border-[1.5px] border-line";
 const LABEL = "text-[11px] font-semibold tracking-[0.14em] uppercase text-ink-soft";
 const METHOD_LABEL = { scan: "Scanned", auto: "Automatic", admin: "By admin" };
-
-const libraryText = (status) => {
-  if (status.holiday) return `Library closed today: ${status.holiday.reason}`;
-  if (status.closedEarly) return `Library closed early today, at ${to12h(status.closedEarly)}`;
-  if (!status.hours) return "Library closed today";
-  return `Library ${status.open ? "open" : "closed"} now · today ${hoursText(status.hours)}`;
-};
 
 const UserDashboard = () => {
   const [data, setData] = useState(null);

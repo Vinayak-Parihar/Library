@@ -56,8 +56,9 @@ const Success = ({ entered, time, onDone }) => {
 };
 
 // restartOnReturn: an installed app stays open in the background for hours, so go back
-// to a fresh camera instead of showing an old result or a frozen picture
-const ScanFlow = ({ onDone, restartOnReturn = false, titleClass = "text-center" }) => {
+// to a fresh camera instead of showing an old result or a frozen picture.
+// fullScreen: the camera fills the screen, so words are white and results sit on a white card
+const ScanFlow = ({ onDone, restartOnReturn = false, titleClass = "text-center", fullScreen = false }) => {
   const [result, setResult] = useState({ step: "camera" }); // then saving, then done or failed
   const [run, setRun] = useState(0); // a new number remounts the camera
 
@@ -95,18 +96,8 @@ const ScanFlow = ({ onDone, restartOnReturn = false, titleClass = "text-center" 
     }
   }, []);
 
-  return (
+  const outcome = (
     <>
-      <p className={`m-0 mb-3 min-h-5 text-sm font-bold text-ink ${titleClass}`}>
-        {result.step === "camera" ? "Scan the QR code on the library door" : ""}
-      </p>
-
-      {result.step === "camera" && (
-        <LoadBoundary key={run} className="py-10">
-          <QrScanner onResult={handleResult} />
-        </LoadBoundary>
-      )}
-
       {result.step === "saving" && (
         <div className="flex flex-col items-center gap-3 py-10" role="status">
           <div className="w-10 h-10 border-4 border-line border-t-orange-500 rounded-full animate-spin" />
@@ -125,6 +116,25 @@ const ScanFlow = ({ onDone, restartOnReturn = false, titleClass = "text-center" 
           </Button>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <>
+      {result.step === "camera" && (
+        <p className={`m-0 min-h-5 text-sm font-bold ${fullScreen ? "relative z-10 mb-4 text-white drop-shadow" : "mb-3 text-ink"} ${titleClass}`}>
+          Scan the QR code on the library door
+        </p>
+      )}
+
+      {result.step === "camera" && (
+        <LoadBoundary key={run} className="py-10">
+          <QrScanner onResult={handleResult} full={fullScreen} />
+        </LoadBoundary>
+      )}
+
+      {result.step !== "camera" &&
+        (fullScreen ? <div className="rounded-3xl bg-white p-5 shadow-lg">{outcome}</div> : outcome)}
     </>
   );
 };

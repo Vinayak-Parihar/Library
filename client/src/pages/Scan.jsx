@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { LogIn, LogOut, AlertCircle, Loader2, ArrowRight } from "lucide-react";
+import { LogIn, LogOut, AlertCircle, Loader2, LayoutDashboard, Smartphone } from "lucide-react";
 import { canUseCamera, scanLibrary, errorMessage, formatTime, formatDuration } from "../api/library";
 import Brand from "../components/Brand";
 import ScanFlow from "../components/ScanFlow";
+import ScanStatus from "../components/ScanStatus";
 import { isInstalledApp } from "../utils/install";
 
 // Two ways in. The phone camera on the door QR opens /scan?t=<token>, which checks the
@@ -46,6 +47,16 @@ const Scan = () => {
     return () => document.removeEventListener("visibilitychange", restart);
   }, [token, navigate]);
 
+  // The camera screen is dark, so the phone's status bar turns dark with it
+  const live = !token && canUseCamera();
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!live || !meta) return;
+    const before = meta.content;
+    meta.content = "#1a1612";
+    return () => (meta.content = before);
+  }, [live]);
+
   // Admins do not check in; the home screen app takes them to their dashboard
   if (!token && user?.role === "admin") return <Navigate to="/admin/dashboard" replace />;
 
@@ -53,19 +64,27 @@ const Scan = () => {
   const dashboard = user?.role === "admin" ? "/admin/dashboard" : "/dashboard";
 
   return (
-    <div className="min-h-screen bg-cream flex flex-col items-center justify-center p-6" style={{ fontFamily: "var(--font-sans)" }}>
-      <div className="mb-8" style={{ fontFamily: "var(--font-serif)" }}>
-        <Brand />
-      </div>
+    <div className={`scan-screen ${live ? "scan-live bg-dark" : "bg-cream"}`} style={{ fontFamily: "var(--font-sans)" }}>
+      <header className={`scan-head text-white ${live ? "" : "bg-dark"}`}>
+        <Brand dark size={40} />
+        <p className="mt-5 mb-0 text-[13px] text-white/70">Hello,</p>
+        <h1 className="m-0 text-2xl font-bold text-white break-words" style={{ fontFamily: "var(--font-serif)" }}>
+          {user?.name}
+        </h1>
+        {!token && <ScanStatus />}
+      </header>
 
-      <div className="w-full max-w-sm bg-white border border-line rounded-3xl shadow-sm p-8 text-center">
+      <main className={`scan-card text-center ${live ? "" : "bg-white border border-line rounded-3xl shadow-lg p-5"}`}>
         {!token &&
-          (canUseCamera() ? (
-            <ScanFlow restartOnReturn onDone={() => navigate(dashboard)} />
+          (live ? (
+            <ScanFlow fullScreen restartOnReturn onDone={() => navigate(dashboard)} />
           ) : (
-            <p className="m-0 text-sm text-ink-soft">
-              Open your phone's camera and point it at the QR code on the library door, then tap the link it shows.
-            </p>
+            <>
+              <Smartphone className="w-10 h-10 mx-auto mb-3 text-orange-700" aria-hidden="true" />
+              <p className="m-0 text-sm text-ink-soft">
+                Open your phone's camera and point it at the QR code on the library door, then tap the link it shows.
+              </p>
+            </>
           ))}
 
         {token && state.phase === "loading" && (
@@ -80,9 +99,9 @@ const Scan = () => {
             <div className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-5 ${checkedIn ? "bg-green-100" : "bg-orange-100"}`}>
               {checkedIn ? <LogIn className="w-9 h-9 text-green-600" /> : <LogOut className="w-9 h-9 text-orange-700" />}
             </div>
-            <h1 className="text-[length:var(--fs-h1)] font-bold text-ink mb-1" style={{ fontFamily: "var(--font-serif)" }}>
+            <h2 className="text-[length:var(--fs-h1)] font-bold text-ink mb-1" style={{ fontFamily: "var(--font-serif)" }}>
               {checkedIn ? "Checked in" : "Checked out"}
-            </h1>
+            </h2>
             <p className="text-sm text-ink-soft mb-6">{state.message}</p>
             <div className="bg-cream rounded-2xl p-4 text-left space-y-2 text-sm">
               <div className="flex justify-between"><span className="text-ink-soft">Student</span><span className="font-semibold text-ink">{user?.name}</span></div>
@@ -102,15 +121,17 @@ const Scan = () => {
         {token && state.phase === "error" && (
           <>
             <AlertCircle className="w-12 h-12 mx-auto text-red-700 mb-4" />
-            <h1 className="text-[length:var(--fs-h2)] font-bold text-ink mb-2" style={{ fontFamily: "var(--font-serif)" }}>Scan not recorded</h1>
+            <h2 className="text-[length:var(--fs-h2)] font-bold text-ink mb-2" style={{ fontFamily: "var(--font-serif)" }}>Scan not recorded</h2>
             <p className="text-sm text-ink-soft">{state.message}</p>
           </>
         )}
-      </div>
+      </main>
 
-      <Link to={dashboard} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-orange-700 hover:text-orange-700">
-        Go to dashboard <ArrowRight className="w-4 h-4" />
-      </Link>
+      <nav className="scan-foot" aria-label="Main">
+        <Link to={dashboard} className={`btn btn-lg btn-block no-underline ${live ? "btn-on-dark bg-white/15 backdrop-blur-md" : "btn-outline"}`}>
+          <LayoutDashboard size={18} aria-hidden="true" /> Go to dashboard
+        </Link>
+      </nav>
     </div>
   );
 };
