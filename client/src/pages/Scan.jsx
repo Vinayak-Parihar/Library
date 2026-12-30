@@ -31,6 +31,13 @@ const Scan = () => {
       .catch((e) => setState({ phase: "error", message: errorMessage(e, "Scan failed. Try again.") }));
   }, [token]);
 
+  // Download the dashboard while the student is here, so "Go to dashboard" opens at once.
+  // If this fails, opening the dashboard shows the usual "could not be loaded" page.
+  useEffect(() => {
+    import("./Home").catch(() => {});
+    import("../components/UserDashboard").catch(() => {});
+  }, []);
+
   // Coming back to the installed app later: show the camera, not the old result
   useEffect(() => {
     if (!token || !isInstalledApp()) return;

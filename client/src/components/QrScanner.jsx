@@ -50,6 +50,11 @@ const Viewfinder = () => (
   </div>
 );
 
+// Reading a picture is heavy work for a phone, and taps wait until it is done. So rest
+// between reads, and read a small copy: plenty for the door QR.
+const PAUSE_MS = 200;
+const READ_SIZE = 480; // pixels
+
 // Camera view that reads the first QR code it sees and passes its text to onResult.
 // Browsers allow the camera only on HTTPS (or localhost); the caller checks canUseCamera().
 const QrScanner = ({ onResult }) => {
@@ -60,7 +65,7 @@ const QrScanner = ({ onResult }) => {
 
   useEffect(() => {
     let stream;
-    let frame;
+    let timer;
     let cancelled = false;
 
     const tick = () => {
@@ -68,20 +73,22 @@ const QrScanner = ({ onResult }) => {
       const canvas = canvasRef.current;
       if (cancelled || doneRef.current || !video || !canvas) return;
       if (video.readyState === video.HAVE_ENOUGH_DATA) {
-        const w = video.videoWidth;
-        const h = video.videoHeight;
-        canvas.width = w;
-        canvas.height = h;
+        // Only the middle square of the camera picture, which is what the screen shows
+        const { videoWidth: w, videoHeight: h } = video;
+        const side = Math.min(w, h);
+        const size = Math.min(side, READ_SIZE);
+        canvas.width = size;
+        canvas.height = size;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        ctx.drawImage(video, 0, 0, w, h);
-        const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+        ctx.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+        const code = jsQR(ctx.getImageData(0, 0, size, size).data, size, size, { inversionAttempts: "dontInvert" });
         if (code?.data) {
           doneRef.current = true;
           onResult(code.data);
           return;
         }
       }
-      frame = requestAnimationFrame(tick);
+      timer = setTimeout(tick, PAUSE_MS);
     };
 
     navigator.mediaDevices
@@ -94,7 +101,7 @@ const QrScanner = ({ onResult }) => {
         stream = s;
         videoRef.current.srcObject = s;
         videoRef.current.play().catch(() => {});
-        frame = requestAnimationFrame(tick);
+        tick();
       })
       .catch((e) => {
         setError(
@@ -106,7 +113,7 @@ const QrScanner = ({ onResult }) => {
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(frame);
+      clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, [onResult]);
