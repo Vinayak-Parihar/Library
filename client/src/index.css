@@ -1,1 +1,484 @@
 @import "tailwindcss";
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Typography system
+   Headings and display numbers: Georgia (Gelasio where Georgia is not installed)
+   Interface text:               Figtree (self-hosted, /public/fonts)
+   Weights in use:               400, 500, 600, 700 only
+   Licenses: /public/fonts/Figtree-OFL.txt, /public/fonts/Gelasio-OFL.txt
+   ─────────────────────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20, U+A0, U+100-113, U+116-127, U+12A-12B, U+12E-130, U+132-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-161, U+164-165, U+16A-17E, U+1CD-1CE, U+218-21B, U+237, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020, U+20B9;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/figtree-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/figtree-extra-wght-normal.woff2") format("woff2");
+  unicode-range: U+2D8-2D9, U+2DB, U+302, U+306-307, U+30A-30C, U+312, U+326-328, U+2021, U+2070, U+2074-2079, U+2080-2089, U+215B-215E, U+2190, U+2192, U+2196-2199, U+2260, U+2264-2265;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/figtree-latin-wght-italic.woff2") format("woff2");
+  unicode-range: U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "Gelasio";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/gelasio-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-17F, U+181, U+186, U+189-18A, U+18E-190, U+192, U+197-19A, U+19C-19D, U+1A0-1A1, U+1A9, U+1AF-1B1, U+1B3-1B4, U+1B7, U+1C4-1F5, U+1F8-21B, U+21E-21F, U+226-233, U+237, U+23A-23E, U+241-242, U+244-247, U+253-254, U+256-257, U+259, U+25B, U+265, U+268, U+26F, U+272, U+275, U+283, U+289-28A, U+28C, U+292, U+294-295, U+298, U+2B9-2BA, U+2BC-2C0, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+329, U+1E00-1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113, U+2C65-2C66, U+A78B-A78C, U+A7AE;
+}
+
+@font-face {
+  font-family: "Gelasio";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/gelasio-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+329, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "Gelasio";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/gelasio-latin-ext-wght-italic.woff2") format("woff2");
+  unicode-range: U+D, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-17F, U+181, U+186, U+189-18A, U+18E-190, U+192, U+197-19A, U+19C-19D, U+1A0-1A1, U+1A9, U+1AF-1B1, U+1B3-1B4, U+1B7, U+1C4-1F5, U+1F8-21B, U+21E-21F, U+226-233, U+237, U+23A-23E, U+241-242, U+244-247, U+253-254, U+256-257, U+259, U+25B, U+265, U+268, U+26F, U+272, U+275, U+283, U+289-28A, U+28C, U+292, U+294-295, U+298, U+2B9-2BA, U+2BC-2C0, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+329, U+1E00-1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113, U+2C65-2C66, U+A78B-A78C, U+A7AE;
+}
+
+@font-face {
+  font-family: "Gelasio";
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/gelasio-latin-wght-italic.woff2") format("woff2");
+  unicode-range: U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+329, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
+/* Font stacks. Marathi and Hindi (Devanagari) fall back to the system fonts. */
+@theme {
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif;
+  --font-serif: Georgia, "Gelasio", "Noto Serif Devanagari", "Nirmala UI", "Mangal", serif;
+
+  /* Colours. Same values as src/constants/theme.js. Classes: bg-cream, text-ink, border-line ... */
+  --color-cream: #faf6f0;
+  --color-cream-deep: #f5ede0;
+  --color-line: #e8ddd0;
+  --color-ink: #2d1f0e;
+  --color-ink-soft: #7a6650;
+  --color-ink-strong: #6b563c;
+  --color-dark: #1a1612;
+  --color-brand: #f97316; /* fills, icons, accents */
+  --color-brand-strong: #c2410c; /* text and buttons that carry text (AA with white) */
+  --color-brand-deep: #9a3412; /* hover and pressed */
+  --color-brand-tint: #fff7ed;
+  --color-danger: #b91c1c;
+  --color-danger-deep: #991b1b;
+  --color-danger-tint: #fef2f2;
+  --color-success: #15803d;
+  --color-success-tint: #f0fdf4;
+  --color-success-line: #bbf7d0;
+  --color-danger-line: #fecaca;
+  --color-danger-bright: #dc2626; /* large figures and icons */
+  --color-line-soft: #f0e6d8; /* dividers inside cards */
+  --color-ink-mid: #4a3728; /* menu and icon-button text */
+  --color-tan: #c4a882; /* hover borders and disabled fills, never text */
+
+  /* Elevation */
+  --shadow-soft: 0 2px 16px rgba(0, 0, 0, 0.04); /* list and form cards */
+  --shadow-card: 0 1px 2px rgba(45, 31, 14, 0.04), 0 6px 20px -6px rgba(45, 31, 14, 0.1);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.12);
+  --shadow-modal: 0 24px 64px -12px rgba(26, 22, 18, 0.4);
+}
+
+:root {
+  /* Size scale. Fluid values run from the 390 px phone size to the 1440 px desktop size. */
+  --fs-display: clamp(2rem, 1.45rem + 2.2vw, 2.75rem);        /* landing hero        32 → 44 px */
+  --fs-section: clamp(2rem, 1.7rem + 1.1vw, 2.375rem);        /* landing section     32 → 38 px */
+  --fs-auth: clamp(1.875rem, 1.7rem + 0.6vw, 2.25rem);        /* sign-in titles      30 → 36 px */
+  --fs-h1: clamp(1.5rem, 1.35rem + 0.5vw, 1.75rem);           /* page title          24 → 28 px */
+  --fs-h2: clamp(1.1875rem, 1.1rem + 0.3vw, 1.375rem);        /* section title       19 → 22 px */
+  --fs-h3: clamp(1.0625rem, 1.03rem + 0.1vw, 1.125rem);       /* card title          17 → 18 px */
+  --fs-h4: 0.9375rem;                                         /* 15 px */
+  --fs-stat: clamp(1.75rem, 1.6rem + 0.5vw, 2.25rem);         /* big numbers         28 → 36 px */
+  --fs-body-lg: 1rem;                                         /* 16 px */
+  --fs-body: 0.875rem;                                        /* 14 px, default */
+  --fs-small: 0.8125rem;                                      /* 13 px */
+  --fs-caption: 0.75rem;                                      /* 12 px, smallest sentence-case text */
+  --fs-label: 0.6875rem;                                      /* 11 px, smallest of all: uppercase labels and badges */
+
+  /* Line height */
+  --lh-display: 1.1;
+  --lh-heading: 1.25;
+  --lh-ui: 1.4;
+  --lh-body: 1.55;
+  --lh-label: 1.2;
+
+  /* Letter spacing: three positive values only */
+  --tracking-badge: 0.06em;
+  --tracking-label: 0.1em;
+  --tracking-eyebrow: 0.14em;
+  --tracking-display: -0.01em;
+
+  /* Border radius: four steps, plus full for pills and avatars */
+  --radius-sm: 8px; /* inputs, chips, small buttons */
+  --radius-md: 12px; /* buttons, tiles */
+  --radius-lg: 16px; /* cards and panels */
+  --radius-xl: 24px; /* modals */
+
+  /* Page rhythm */
+  --page-pad-x: 16px;
+  --page-pad-y: 20px;
+  --touch-target: 44px;
+
+  /* Weights */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-variant-numeric: lining-nums;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  /* Keyboard focus: one visible ring everywhere */
+  :where(a, button, summary, [role="button"], [role="tab"], [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand-strong);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-brand-strong) !important;
+    outline-offset: 1px !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Toasts are only messages: let clicks pass through them so they never cover a button, and
+     never pause on hover (react-hot-toast keeps a hovered toast on screen). */
+  [data-rht-toaster],
+  [data-rht-toaster] * {
+    pointer-events: none !important;
+  }
+
+  .skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 1000;
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    background: var(--color-dark);
+    color: #fff;
+    font-weight: 600;
+    transform: translateY(-200%);
+    transition: transform 0.15s;
+  }
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+
+  /* Money, times and counts line up in columns */
+  table,
+  .tabular {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  /* Phones: 16 px inputs stop iOS Safari from zooming the page on focus */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+    /* 16 px date text needs the room that padding takes in narrow two-column forms */
+    input[type="date"] {
+      padding-inline: 10px !important;
+    }
+  }
+}
+
+@layer components {
+  .font-display-serif { font-family: var(--font-serif); }
+
+  .type-display { font-family: var(--font-serif); font-size: var(--fs-display); line-height: var(--lh-display); font-weight: var(--fw-regular); letter-spacing: var(--tracking-display); }
+  .type-section { font-family: var(--font-serif); font-size: var(--fs-section); line-height: var(--lh-heading); font-weight: var(--fw-regular); }
+  .type-auth    { font-family: var(--font-serif); font-size: var(--fs-auth); line-height: var(--lh-heading); font-weight: var(--fw-regular); }
+  .type-h1      { font-family: var(--font-serif); font-size: var(--fs-h1); line-height: var(--lh-heading); font-weight: var(--fw-bold); }
+  .type-h2      { font-family: var(--font-serif); font-size: var(--fs-h2); line-height: var(--lh-heading); font-weight: var(--fw-bold); }
+  .type-h3      { font-family: var(--font-serif); font-size: var(--fs-h3); line-height: 1.3; font-weight: var(--fw-bold); }
+  .type-h4      { font-family: var(--font-sans); font-size: var(--fs-h4); line-height: var(--lh-ui); font-weight: var(--fw-semibold); }
+  .type-stat    { font-family: var(--font-serif); font-size: var(--fs-stat); line-height: 1.1; font-weight: var(--fw-bold); font-variant-numeric: lining-nums; }
+  .type-body-lg { font-size: var(--fs-body-lg); line-height: 1.6; }
+  .type-body    { font-size: var(--fs-body); line-height: var(--lh-body); }
+  .type-small   { font-size: var(--fs-small); line-height: 1.5; }
+  .type-caption { font-size: var(--fs-caption); line-height: var(--lh-ui); }
+  .type-label   { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+  .type-badge   { font-size: var(--fs-label); line-height: 1; font-weight: var(--fw-semibold); letter-spacing: var(--tracking-badge); text-transform: uppercase; }
+  .type-button  { font-size: var(--fs-small); line-height: 1.2; font-weight: var(--fw-semibold); letter-spacing: var(--tracking-badge); text-transform: uppercase; }
+  .type-nav     { font-size: var(--fs-body); line-height: var(--lh-ui); font-weight: var(--fw-semibold); }
+
+  /* ───────────────────────────────────────────────────────────────────────
+     Buttons. One shape, five looks. Use <Button> or these classes directly:
+     btn + btn-primary | btn-secondary | btn-outline | btn-ghost | btn-danger
+     Sizes: btn-sm, btn-lg. Layout: btn-block, btn-icon.
+     Loading: aria-busy="true". Disabled: the disabled attribute.
+     ─────────────────────────────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 40px;
+    padding: 0 1rem;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-semibold);
+    line-height: 1.2;
+    letter-spacing: var(--tracking-badge);
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn svg { flex-shrink: 0; }
+
+  .btn-primary { background: var(--color-brand-strong); color: #fff; box-shadow: 0 6px 16px -6px rgba(194, 65, 12, 0.55); }
+  .btn-primary:hover:not(:disabled) { background: var(--color-brand-deep); }
+
+  .btn-secondary { background: var(--color-cream-deep); color: var(--color-ink); border-color: var(--color-line); }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-line); }
+
+  .btn-outline { background: #fff; color: var(--color-ink); border-color: var(--color-line); }
+  .btn-outline:hover:not(:disabled) { border-color: var(--color-brand-strong); color: var(--color-brand-strong); }
+
+  .btn-ghost { background: transparent; color: var(--color-ink-soft); }
+  .btn-ghost:hover:not(:disabled) { background: var(--color-cream-deep); color: var(--color-ink); }
+
+  /* Outline button on the dark footer */
+  .btn-on-dark { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.25); }
+  .btn-on-dark:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.6); }
+
+  .btn-danger { background: var(--color-danger); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: var(--color-danger-deep); }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    background: var(--color-cream-deep);
+    color: var(--color-ink-soft);
+    border-color: var(--color-line);
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.75;
+  }
+  .btn[aria-busy="true"] { position: relative; cursor: progress; pointer-events: none; }
+  .btn[aria-busy="true"]::before {
+    content: "";
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: btn-spin 0.7s linear infinite;
+  }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
+
+  .btn-sm { min-height: 34px; padding: 0 0.75rem; border-radius: var(--radius-sm); }
+  .btn-lg { min-height: 48px; padding: 0 1.5rem; font-size: var(--fs-body); }
+  .btn-block { display: flex; width: 100%; }
+  .btn-icon { min-width: 40px; padding: 0; }
+
+  /* Touch screens: every button is at least 44 px tall */
+  @media (max-width: 767px), (pointer: coarse) {
+    .btn, .btn-sm { min-height: var(--touch-target); }
+    .btn-icon { min-width: var(--touch-target); }
+  }
+
+  /* Small controls that are not .btn (icon buttons in rows, chips) get a 44 px touch area on phones
+     without changing how they look. */
+  @media (max-width: 767px), (pointer: coarse) {
+    .hit-44 { position: relative; }
+    .hit-44::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--touch-target));
+      height: max(100%, var(--touch-target));
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  /* ── Form fields ─────────────────────────────────────────────────────── */
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: var(--fs-label);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+  .field-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: #fff;
+    color: var(--color-ink);
+    font-size: var(--fs-body);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  textarea.field-input { padding-top: 10px; padding-bottom: 10px; min-height: 96px; resize: vertical; }
+  .field-input::placeholder { color: var(--color-ink-soft); opacity: 0.8; }
+  .field-input:hover { border-color: var(--color-ink-soft); }
+  .field-input[aria-invalid="true"] { border-color: var(--color-danger); }
+  .field-hint { margin-top: 6px; font-size: var(--fs-caption); color: var(--color-ink-soft); }
+  .field-error { margin-top: 6px; font-size: var(--fs-caption); color: var(--color-danger); font-weight: var(--fw-semibold); }
+
+  /* ── Surfaces ────────────────────────────────────────────────────────── */
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-lg);
+  }
+  .card-pad { padding: 20px; }
+
+  /* ── Page layout ─────────────────────────────────────────────────────── */
+  .page {
+    padding: var(--page-pad-y) var(--page-pad-x) 40px;
+  }
+  .page-eyebrow {
+    margin: 0 0 4px;
+    font-size: var(--fs-label);
+    font-weight: var(--fw-semibold);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-brand-strong);
+  }
+
+  /* ── Tables on phones ────────────────────────────────────────────────────
+     .rtable-cards : each row becomes a card. Needs data-label on every td;
+                     add data-primary on the main cell and data-actions on the action cell.
+     .rtable-lean  : keeps the table and hides the cells marked .hide-sm.
+     ─────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 767px) {
+    .rtable-cards { display: block; width: 100% !important; }
+    .rtable-cards thead {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .rtable-cards tbody { display: block; padding: 10px; }
+    .rtable-cards tr {
+      display: block;
+      margin: 0 0 10px;
+      padding: 12px 14px;
+      background: #fff;
+      border: 1.5px solid var(--color-line);
+      border-radius: var(--radius-lg);
+    }
+    .rtable-cards td {
+      display: block !important;
+      width: auto !important;
+      padding: 7px 0 !important;
+      border: 0 !important;
+      text-align: right !important;
+      line-height: 1.5;
+    }
+    .rtable-cards td::after { content: ""; display: table; clear: both; }
+    .rtable-cards td::before {
+      content: attr(data-label);
+      float: left;
+      margin-right: 16px;
+      padding-top: 2px;
+      text-align: left;
+      font-size: var(--fs-label);
+      font-weight: var(--fw-semibold);
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+      color: var(--color-ink-soft);
+    }
+    .rtable-cards td[data-primary] {
+      display: block !important;
+      text-align: left !important;
+      padding: 0 0 10px !important;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--color-line) !important;
+    }
+    .rtable-cards td[data-primary]::before { display: none; }
+    .rtable-cards td[data-actions] {
+      padding-top: 10px !important;
+      margin-top: 4px;
+      border-top: 1px solid var(--color-line) !important;
+    }
+    .rtable-cards td[data-actions]::before { display: none; }
+    .rtable-lean { min-width: 0 !important; table-layout: auto !important; }
+    .rtable-lean col[data-hide-sm] { display: none; }
+    .rtable-lean col:nth-child(3) { width: 72px !important; }
+    .rtable-lean col:nth-child(5) { width: 104px !important; }
+    .rtable-cards .hide-sm,
+    .rtable-cards [data-hide-sm],
+    .rtable-lean .hide-sm,
+    .rtable-lean [data-hide-sm] { display: none !important; }
+    /* Loading and empty rows span the whole table */
+    .rtable-cards td[colspan] { display: block !important; text-align: center !important; }
+    .rtable-cards td[colspan]::before { display: none; }
+  }
+}
+
+@media (min-width: 768px) {
+  :root { --page-pad-x: 28px; --page-pad-y: 28px; }
+}
+@media (min-width: 1280px) {
+  :root { --page-pad-x: 32px; }
+}

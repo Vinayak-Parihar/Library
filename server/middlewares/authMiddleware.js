@@ -34,7 +34,9 @@ export const isAuthenticated = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    return next(new ErrorHandler("Invalid or expired token", 401));
+    // Only a bad token signs people out; a database problem must not look like one
+    const badToken = ["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(error.name);
+    return next(badToken ? new ErrorHandler("Invalid or expired token", 401) : error);
   }
 };
 

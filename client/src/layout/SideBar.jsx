@@ -1,15 +1,14 @@
-import React, { useEffect, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { resetAuthSlice } from "../store/slices/authSlice";
 import { toast } from "react-hot-toast";
 import { RiAdminFill } from "react-icons/ri";
 import {
-  LayoutDashboard, Book, Library, Users,
-  X, BookOpenCheck, Layers, ChevronLeft, ChevronRight, Tags, DoorOpen, ScanLine, ClipboardCheck, Lightbulb
+  LayoutDashboard, Book, Library, Users, Sparkles,
+  X, BookOpenCheck, ChevronLeft, ChevronRight, Tags, DoorOpen, ScanLine, ClipboardCheck, Lightbulb
 } from "lucide-react";
 import { toggleAddNewAdminPopup } from "../store/slices/popUpSlice";
 import AddNewAdmin from "../popups/AddNewAdmin";
-import { Sparkles } from "lucide-react";
 import { CollegeLogo } from "../components/Brand";
 import { COLLEGE_SHORT_NAME } from "../constants/college";
 
@@ -19,6 +18,50 @@ const watchDesktop = (onChange) => {
   desktopQuery.addEventListener("change", onChange);
   return () => desktopQuery.removeEventListener("change", onChange);
 };
+
+const smallButton = "hit-44 flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line bg-cream-deep text-ink-soft";
+
+// Defined outside SideBar: a component made during render is rebuilt each time, which drops keyboard focus
+const NavItem = ({ icon, label, active, collapsed, onClick }) => {
+  const Icon = icon;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={collapsed ? label : undefined}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={`relative mb-0.5 flex w-full cursor-pointer items-center rounded-lg border-[1.5px] transition-colors max-md:min-h-11 ${
+        collapsed ? "justify-center py-2" : "justify-start gap-2.5 px-3 py-2"
+      } ${active ? "border-brand/20 bg-brand-tint" : "border-transparent bg-transparent hover:border-line hover:bg-cream-deep"}`}
+    >
+      {/* Active indicator */}
+      {active && <span aria-hidden="true" className="absolute -left-px top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-r-[3px] bg-brand" />}
+
+      <span
+        aria-hidden="true"
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+          active ? "border-brand/20 bg-brand-tint text-brand" : "border-line bg-cream-deep text-ink-soft"
+        }`}
+      >
+        <Icon size={13} />
+      </span>
+
+      {!collapsed && (
+        <span className={`flex-1 text-left font-sans text-sm ${active ? "font-semibold text-ink" : "font-medium text-ink-soft"}`}>{label}</span>
+      )}
+
+      {active && !collapsed && <ChevronRight size={11} className="text-brand" aria-hidden="true" />}
+    </button>
+  );
+};
+
+const SectionLabel = ({ label, collapsed }) =>
+  collapsed ? (
+    <div className="mx-1.5 my-2.5 h-px bg-line" />
+  ) : (
+    <p className="m-0 px-3 pb-[5px] pt-3.5 font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">{label}</p>
+  );
 
 const SideBar = ({
   isSideBarOpen,
@@ -33,128 +76,38 @@ const SideBar = ({
   const collapsed = isCollapsed && isDesktop;
   const { addNewAdminPopup } = useSelector((state) => state.popup);
   const { user, error, message } = useSelector((state) => state.auth);
+  const closeButton = useRef(null);
+  const drawerOpen = isSideBarOpen && !isDesktop;
 
   const handleNavClick = (component) => {
     setSelectedComponent(component);
-    if (window.innerWidth < 768) setIsSideBarOpen(false);
+    if (!isDesktop) setIsSideBarOpen(false);
   };
+
+  // The open drawer on a phone behaves like a dialog: focus moves in, the page behind
+  // cannot be reached, Escape closes it, and focus returns to the menu button
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const opener = document.activeElement;
+    const page = document.getElementById("app-content");
+    if (page) page.inert = true;
+    closeButton.current?.focus();
+    const onKey = (event) => event.key === "Escape" && setIsSideBarOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (page) page.inert = false;
+      opener?.focus?.();
+    };
+  }, [drawerOpen, setIsSideBarOpen]);
 
   useEffect(() => {
     if (error) { toast.error(error); dispatch(resetAuthSlice()); }
     if (message) { toast.success(message); dispatch(resetAuthSlice()); }
   }, [dispatch, error, message]);
 
-  // ── Color tokens matching landing/login page ──
-  const C = {
-    bg: "#faf6f0",              // warm cream background
-    bgDeep: "#f5ede0",          // slightly deeper cream
-    border: "#e8ddd0",          // warm border
-    orange: "#f97316",          // primary accent
-    orangeDeep: "#ea580c",
-    textPrimary: "#2d1f0e",     // dark warm brown
-    textMuted: "#a89070",       // muted brown
-    textFaint: "#c4a882",       // very faint
-    sectionLabel: "#c4a882",
-    dark: "#1a1612",            // near-black warm
-  };
-
-  const NavItem = ({ name, icon: Icon, label }) => {
-    const isActive = selectedComponent === name;
-    return (
-      <button
-        onClick={() => handleNavClick(name)}
-        title={collapsed ? label : undefined}
-        aria-label={label}
-        style={{
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: collapsed ? "center" : "flex-start",
-          gap: collapsed ? 0 : 10,
-          padding: collapsed ? "8px 0" : "8px 12px",
-          borderRadius: 10,
-          border: isActive ? `1.5px solid rgba(249,115,22,0.2)` : "1.5px solid transparent",
-          cursor: "pointer",
-          transition: "all 0.2s ease",
-          background: isActive ? "#fff7ed" : "transparent",
-          position: "relative",
-          marginBottom: 2,
-        }}
-        onMouseEnter={e => {
-          if (!isActive) {
-            e.currentTarget.style.background = C.bgDeep;
-            e.currentTarget.style.borderColor = C.border;
-          }
-        }}
-        onMouseLeave={e => {
-          if (!isActive) {
-            e.currentTarget.style.background = "transparent";
-            e.currentTarget.style.borderColor = "transparent";
-          }
-        }}
-      >
-        {/* Active indicator */}
-        {isActive && (
-          <span style={{
-            position: "absolute",
-            left: -1,
-            top: "50%",
-            transform: "translateY(-50%)",
-            width: 3,
-            height: 18,
-            borderRadius: "0 3px 3px 0",
-            background: C.orange,
-          }} />
-        )}
-
-        {/* Icon */}
-        <span style={{
-          width: 28,
-          height: 28,
-          borderRadius: 8,
-          background: isActive ? "#fff7ed" : C.bgDeep,
-          border: `1px solid ${isActive ? "rgba(249,115,22,0.2)" : C.border}`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          transition: "all 0.2s",
-        }}>
-          <Icon size={13} color={isActive ? C.orange : C.textMuted} />
-        </span>
-
-        {!collapsed && <span style={{
-          fontSize: 12,
-          fontWeight: 600,
-          letterSpacing: "0.03em",
-          color: isActive ? C.textPrimary : C.textMuted,
-          flex: 1,
-          textAlign: "left",
-          fontFamily: "system-ui, sans-serif",
-          transition: "color 0.2s",
-        }}>
-          {label}
-        </span>}
-
-        {isActive && !collapsed && <ChevronRight size={11} color={C.orange} />}
-      </button>
-    );
-  };
-
-  const SectionLabel = ({ label }) => (
-    collapsed ? <div style={{ height: 1, background: C.border, margin: "10px 6px" }} /> :
-    <p style={{
-      padding: "14px 12px 5px",
-      fontSize: 8,
-      fontWeight: 800,
-      letterSpacing: "0.28em",
-      textTransform: "uppercase",
-      color: C.sectionLabel,
-      fontFamily: "system-ui, sans-serif",
-      margin: 0,
-    }}>
-      {label}
-    </p>
+  const item = (name, icon, label) => (
+    <NavItem icon={icon} label={label} active={selectedComponent === name} collapsed={collapsed} onClick={() => handleNavClick(name)} />
   );
 
   return (
@@ -162,52 +115,33 @@ const SideBar = ({
       {/* Mobile Overlay */}
       {isSideBarOpen && (
         <div
+          aria-hidden="true"
           onClick={() => setIsSideBarOpen(false)}
-          style={{
-            position: "fixed", inset: 0,
-            background: "rgba(26,22,18,0.5)",
-            backdropFilter: "blur(4px)",
-            zIndex: 45,
-          }}
-          className="md:hidden"
+          className="fixed inset-0 z-[45] bg-dark/50 backdrop-blur-sm md:hidden"
         />
       )}
 
       <aside
-        style={{
-          position: "fixed",
-          top: 0, left: 0,
-          zIndex: 50,
-          height: "100dvh",
-          width: collapsed ? 72 : 232,
-          display: "flex",
-          flexDirection: "column",
-          background: C.bg,
-          borderRight: `1.5px solid ${C.border}`,
-          boxShadow: "4px 0 32px rgba(0,0,0,0.06)",
-          fontFamily: "'Georgia', serif",
-        }}
-        className={`transition-[translate,width] duration-300 ease-in-out ${isSideBarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}
+        id="app-sidebar"
+        aria-label="Sidebar"
+        // Closed on a phone, the drawer is off-screen: keep it out of the Tab order and the screen reader
+        inert={!isDesktop && !isSideBarOpen}
+        className={`fixed left-0 top-0 z-50 flex h-dvh flex-col border-r-[1.5px] border-line bg-cream font-serif shadow-[4px_0_32px_rgba(0,0,0,0.06)] transition-[translate,width] duration-300 ease-in-out ${
+          collapsed ? "w-[72px]" : "w-[232px]"
+        } ${isSideBarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}
       >
 
         {/* Orange accent bar top */}
-        <div style={{ height: 3, background: `linear-gradient(90deg, ${C.orange}, ${C.orangeDeep})`, flexShrink: 0 }} />
+        <div className="h-[3px] shrink-0 bg-[linear-gradient(90deg,#f97316,#ea580c)]" />
 
         {/* ── Logo, brand name and collapse / close buttons ── */}
-        <div
-          className={`flex items-center ${collapsed ? "flex-col gap-2" : "gap-2.5"}`}
-          style={{ padding: collapsed ? "12px 0 10px" : "12px 14px", borderBottom: `1px solid ${C.border}`, flexShrink: 0 }}
-        >
+        <div className={`flex shrink-0 items-center border-b border-line ${collapsed ? "flex-col gap-2 pb-2.5 pt-3" : "gap-2.5 px-3.5 py-3"}`}>
           <CollegeLogo size={36} />
 
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <p style={{ color: C.textPrimary, fontSize: 15, fontWeight: 800, letterSpacing: "0.08em", margin: 0, lineHeight: 1.1 }}>
-                {COLLEGE_SHORT_NAME}
-              </p>
-              <p style={{ color: C.textMuted, fontSize: 8, fontWeight: 700, letterSpacing: "0.25em", textTransform: "uppercase", margin: "3px 0 0", fontFamily: "system-ui" }}>
-                Library
-              </p>
+              <p className="m-0 text-[15px] font-bold leading-[1.1] tracking-[0.06em] text-ink">{COLLEGE_SHORT_NAME}</p>
+              <p className="m-0 mt-[3px] font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Library</p>
             </div>
           )}
 
@@ -219,82 +153,50 @@ const SideBar = ({
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
-            className="hidden md:flex items-center justify-center"
-            style={{ width: 26, height: 26, flexShrink: 0, background: C.bgDeep, border: `1px solid ${C.border}`, borderRadius: 8, cursor: "pointer" }}
+            className={`${smallButton} max-md:hidden`}
           >
-            {collapsed ? <ChevronRight size={14} color={C.textMuted} /> : <ChevronLeft size={14} color={C.textMuted} />}
+            {collapsed ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronLeft size={14} aria-hidden="true" />}
           </button>
 
           {/* Phones: close the drawer */}
-          <button
-            type="button"
-            onClick={() => setIsSideBarOpen(false)}
-            aria-label="Close menu"
-            className="flex items-center justify-center md:hidden"
-            style={{ width: 26, height: 26, flexShrink: 0, background: C.bgDeep, border: `1px solid ${C.border}`, borderRadius: 8, cursor: "pointer" }}
-          >
-            <X size={13} color={C.textMuted} />
+          <button ref={closeButton} type="button" onClick={() => setIsSideBarOpen(false)} aria-label="Close menu" className={`${smallButton} md:hidden`}>
+            <X size={13} aria-hidden="true" />
           </button>
         </div>
 
         {/* ── Navigation ── */}
-        <nav style={{ flex: 1, padding: collapsed ? "4px 10px" : "4px 12px", overflowY: "auto" }}>
+        <nav aria-label="Main" className={`flex-1 overflow-y-auto py-1 ${collapsed ? "px-2.5" : "px-3"}`}>
 
-          <SectionLabel label="Core" />
-          <NavItem name="dashboard" icon={LayoutDashboard} label="Dashboard" />
-          {user?.role === "user" && <NavItem name="library" icon={ScanLine} label="Library Check-in" />}
-          {user?.role === "admin" && <NavItem name="visits" icon={DoorOpen} label="Library Visits" />}
-          <NavItem name="books" icon={Book} label="Catalog" />
-          <NavItem name="ai" icon={Sparkles} label="AI Picks" />
+          <SectionLabel label="Core" collapsed={collapsed} />
+          {item("dashboard", LayoutDashboard, "Dashboard")}
+          {user?.role === "user" && item("library", ScanLine, "Library Check-in")}
+          {user?.role === "admin" && item("visits", DoorOpen, "Library Visits")}
+          {item("books", Book, "Catalog")}
+          {item("ai", Sparkles, "AI Picks")}
 
           {user?.role === "admin" && (
             <>
-              <SectionLabel label="Control" />
-              <NavItem name="catalog" icon={Library} label="Inventory" />
-              <NavItem name="categories" icon={Tags} label="Categories" />
-              <NavItem name="users" icon={Users} label="User Base" />
-              <NavItem name="requests" icon={ClipboardCheck} label="Change Requests" />
-              <NavItem name="suggestions" icon={Lightbulb} label="Suggestions" />
+              <SectionLabel label="Control" collapsed={collapsed} />
+              {item("catalog", Library, "Inventory")}
+              {item("categories", Tags, "Categories")}
+              {item("users", Users, "User Base")}
+              {item("requests", ClipboardCheck, "Change Requests")}
+              {item("suggestions", Lightbulb, "Suggestions")}
 
-              <div style={{ marginTop: 8 }}>
+              <div className="mt-2">
                 <button
+                  type="button"
                   onClick={() => dispatch(toggleAddNewAdminPopup())}
                   title={collapsed ? "New Admin" : undefined}
                   aria-label="New Admin"
-                  style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: collapsed ? "center" : "flex-start",
-                    gap: collapsed ? 0 : 10,
-                    padding: collapsed ? "8px 0" : "8px 12px",
-                    borderRadius: 10,
-                    border: `1.5px dashed rgba(249,115,22,0.35)`,
-                    background: "rgba(249,115,22,0.04)",
-                    cursor: "pointer",
-                    transition: "all 0.2s",
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.background = "rgba(249,115,22,0.08)";
-                    e.currentTarget.style.borderColor = "rgba(249,115,22,0.5)";
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.background = "rgba(249,115,22,0.04)";
-                    e.currentTarget.style.borderColor = "rgba(249,115,22,0.35)";
-                  }}
+                  className={`flex w-full cursor-pointer items-center rounded-lg border-[1.5px] border-dashed border-brand/35 bg-brand/[0.04] transition-colors hover:border-brand/50 hover:bg-brand/[0.08] max-md:min-h-11 ${
+                    collapsed ? "justify-center py-2" : "justify-start gap-2.5 px-3 py-2"
+                  }`}
                 >
-                  <span style={{
-                    width: 28, height: 28,
-                    borderRadius: 8,
-                    background: "#fff7ed",
-                    border: "1px solid rgba(249,115,22,0.2)",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                  }}>
-                    <RiAdminFill size={13} color={C.orange} />
+                  <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg border border-brand/20 bg-brand-tint text-brand">
+                    <RiAdminFill size={13} />
                   </span>
-                  {!collapsed && <span style={{ fontSize: 11, fontWeight: 700, color: C.orange, letterSpacing: "0.04em", fontFamily: "system-ui" }}>
-                    New Admin
-                  </span>}
+                  {!collapsed && <span className="font-sans text-sm font-semibold text-brand-strong">New Admin</span>}
                 </button>
               </div>
             </>
@@ -302,9 +204,9 @@ const SideBar = ({
 
           {user?.role === "user" && (
             <>
-              <SectionLabel label="Personal" />
-              <NavItem name="my borrowed books" icon={BookOpenCheck} label="My Records" />
-              <NavItem name="suggestions" icon={Lightbulb} label="Suggestions" />
+              <SectionLabel label="Personal" collapsed={collapsed} />
+              {item("my borrowed books", BookOpenCheck, "My Records")}
+              {item("suggestions", Lightbulb, "Suggestions")}
             </>
           )}
 

@@ -12,36 +12,15 @@ import {
 import { fetchBooks } from "../store/slices/bookSlice";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 
-const C = {
-  bg: "#faf6f0",
-  bgDeep: "#f5ede0",
-  bgCard: "#ffffff",
-  border: "#e8ddd0",
-  orange: "#f97316",
-  orangeDeep: "#ea580c",
-  textPrimary: "#2d1f0e",
-  textMuted: "#a89070",
-  textFaint: "#c4a882",
-  dark: "#1a1612",
-  red: "#dc2626",
-};
+import PageHeader from "./ui/PageHeader";
 
+import { C } from "../constants/theme";
+import SearchBox from "./ui/SearchBox";
+import StatChips from "./ui/StatChips";
+import Button from "./ui/Button";
+import EmptyState from "./ui/EmptyState";
 const formatDate = (value) =>
   value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
-
-const iconButton = (color, disabled) => ({
-  width: 30,
-  height: 30,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  borderRadius: 9,
-  border: `1.5px solid ${C.border}`,
-  background: C.bgCard,
-  color: disabled ? C.border : color,
-  cursor: disabled ? "not-allowed" : "pointer",
-  transition: "all 0.15s ease",
-});
 
 const CategoryManagement = () => {
   const dispatch = useDispatch();
@@ -49,7 +28,6 @@ const CategoryManagement = () => {
 
   const [newName, setNewName] = useState("");
   const [search, setSearch] = useState("");
-  const [focused, setFocused] = useState(null); // "search" | "add" | null
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -125,29 +103,11 @@ const CategoryManagement = () => {
   });
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: C.bg,
-        padding: "28px 28px 40px",
-        fontFamily: "system-ui, sans-serif",
-        boxSizing: "border-box",
-      }}
-    >
+    <div className="page min-h-full bg-cream">
       <style>{`@keyframes ss-spin { to { transform: rotate(360deg); } }`}</style>
 
       {/* ── Page header ── */}
-      <div style={{ marginBottom: 24, ...fade(0, -10) }}>
-        <p style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.28em", textTransform: "uppercase", color: C.orange, margin: "0 0 6px" }}>
-          Admin
-        </p>
-        <h1 style={{ fontSize: 22, fontWeight: 900, color: C.textPrimary, fontFamily: "Georgia, serif", margin: 0, letterSpacing: "-0.02em" }}>
-          Categories
-        </h1>
-        <p style={{ fontSize: 11, color: C.textMuted, margin: "5px 0 0" }}>
-          Add, rename and remove the categories used to organise books
-        </p>
-      </div>
+      <PageHeader title="Categories" subtitle="Add, rename and remove the categories used to organise books" />
 
       {/* ── Stat chips + controls ── */}
       <div
@@ -162,106 +122,34 @@ const CategoryManagement = () => {
         }}
       >
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {[
+          <StatChips items={[
             { label: "Categories", value: categories.length, bg: C.bgCard, border: C.border, color: C.textPrimary },
-            { label: "Books Filed", value: totalBooks, bg: "#fff7ed", border: "rgba(249,115,22,0.25)", color: C.orangeDeep },
+            { label: "Books Filed", value: totalBooks, bg: C.brandTint, border: "rgba(249,115,22,0.25)", color: C.orangeText },
             ...(emptyCount > 0 ? [{ label: "Empty", value: emptyCount, bg: C.bgDeep, border: C.border, color: C.textMuted }] : []),
-          ].map(({ label, value, bg, border, color }) => (
-            <div
-              key={label}
-              style={{
-                display: "flex", alignItems: "center", gap: 9,
-                padding: "8px 14px",
-                background: bg,
-                border: `1.5px solid ${border}`,
-                borderRadius: 12,
-                boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-              }}
-            >
-              <span style={{ fontSize: 16, fontWeight: 900, color, fontFamily: "Georgia, serif", lineHeight: 1 }}>{value}</span>
-              <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: C.textMuted }}>{label}</span>
-            </div>
-          ))}
+          ]} />
         </div>
 
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          {/* Search */}
-          <div
-            style={{
-              display: "flex", alignItems: "center", gap: 9,
-              padding: "9px 14px",
-              background: focused === "search" ? C.bgCard : C.bgDeep,
-              border: `1.5px solid ${focused === "search" ? C.orange : C.border}`,
-              borderRadius: 12,
-              boxShadow: focused === "search" ? "0 0 0 3px rgba(249,115,22,0.1)" : "none",
-              transition: "all 0.2s ease",
-              minWidth: 180,
-            }}
-          >
-            <Search size={13} color={focused === "search" ? C.orange : C.textFaint} />
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            placeholder="Search categories…"
+            label="Search categories"
+            className="w-full sm:w-60"
+          />
+          <form onSubmit={handleAdd} className="flex w-full gap-2 sm:w-auto">
             <input
               type="text"
-              placeholder="Search categories…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onFocus={() => setFocused("search")}
-              onBlur={() => setFocused(null)}
-              style={{ flex: 1, background: "transparent", border: "none", outline: "none", fontSize: 12, color: C.textPrimary }}
-            />
-            {search && (
-              <button onClick={() => setSearch("")} style={{ background: "none", border: "none", cursor: "pointer", color: C.textFaint, display: "flex" }}>
-                <X size={13} />
-              </button>
-            )}
-          </div>
-
-          {/* Add form */}
-          <form onSubmit={handleAdd} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input
-              type="text"
+              aria-label="New category name"
               placeholder="New category name"
               value={newName}
               maxLength={50}
               onChange={(e) => setNewName(e.target.value)}
-              onFocus={() => setFocused("add")}
-              onBlur={() => setFocused(null)}
-              style={{
-                padding: "9px 14px",
-                background: C.bgCard,
-                border: `1.5px solid ${focused === "add" ? C.orange : C.border}`,
-                borderRadius: 12,
-                boxShadow: focused === "add" ? "0 0 0 3px rgba(249,115,22,0.1)" : "none",
-                outline: "none",
-                fontSize: 12,
-                color: C.textPrimary,
-                width: 190,
-                transition: "all 0.2s ease",
-              }}
+              className="field-input min-w-0 flex-1 sm:w-52 sm:flex-none"
             />
-            <button
-              type="submit"
-              disabled={!newName.trim() || saving}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 7,
-                padding: "9px 18px",
-                background: !newName.trim() || saving ? C.textFaint : C.dark,
-                color: "#fff",
-                border: "none",
-                borderRadius: 12,
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                cursor: !newName.trim() || saving ? "not-allowed" : "pointer",
-                transition: "all 0.2s ease",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                whiteSpace: "nowrap",
-              }}
-              onMouseEnter={(e) => { if (newName.trim() && !saving) e.currentTarget.style.background = C.orange; }}
-              onMouseLeave={(e) => { if (newName.trim() && !saving) e.currentTarget.style.background = C.dark; }}
-            >
-              <Plus size={13} />
+            <Button type="submit" icon={Plus} disabled={!newName.trim() || saving} loading={saving}>
               Add Category
-            </button>
+            </Button>
           </form>
         </div>
       </div>
@@ -271,31 +159,32 @@ const CategoryManagement = () => {
         style={{
           background: C.bgCard,
           border: `1.5px solid ${C.border}`,
-          borderRadius: 16,
-          boxShadow: "0 2px 16px rgba(0,0,0,0.04)",
+          borderRadius: "var(--radius-lg)",
+          boxShadow: "var(--shadow-soft)",
           overflow: "hidden",
           ...fade(160, 16),
         }}
       >
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", minWidth: 620 }}>
+          <table className="rtable-lean" style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", minWidth: 620 }}>
             {/* Fixed widths so columns do not shift while a row is being renamed */}
             <colgroup>
-              <col style={{ width: 56 }} />
+              <col data-hide-sm style={{ width: 56 }} />
               <col />
               <col style={{ width: 110 }} />
-              <col style={{ width: 150 }} />
+              <col data-hide-sm style={{ width: 150 }} />
               <col style={{ width: 190 }} />
             </colgroup>
             <thead>
               <tr style={{ background: C.bgDeep, borderBottom: `1.5px solid ${C.border}` }}>
                 {["#", "Category", "Books", "Created", "Actions"].map((h) => (
                   <th
+                    data-hide-sm={h === "#" || h === "Created" ? true : undefined}
                     key={h}
                     style={{
                       padding: "12px 18px",
                       textAlign: h === "Actions" ? "right" : "left",
-                      fontSize: 8, fontWeight: 800, letterSpacing: "0.22em",
+                      fontSize: "var(--fs-label)", fontWeight: 600, letterSpacing: "var(--tracking-eyebrow)",
                       textTransform: "uppercase", color: C.textFaint, whiteSpace: "nowrap",
                     }}
                   >
@@ -313,16 +202,12 @@ const CategoryManagement = () => {
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ padding: "60px 0", textAlign: "center" }}>
-                    <div style={{ width: 52, height: 52, background: C.bgDeep, border: `1.5px solid ${C.border}`, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px" }}>
-                      <Tags size={22} color={C.textFaint} />
-                    </div>
-                    <p style={{ fontSize: 12, color: C.textMuted, margin: 0, fontWeight: 700, fontFamily: "Georgia, serif" }}>
-                      {term ? "No categories match your search" : "No categories yet"}
-                    </p>
-                    <p style={{ fontSize: 10, color: C.textFaint, margin: "5px 0 0" }}>
-                      {term ? "Try a different keyword" : "Add your first category above"}
-                    </p>
+                  <td colSpan={5}>
+                    <EmptyState
+                      icon={Tags}
+                      title={term ? "No categories match your search" : "No categories yet"}
+                      description={term ? "Try a different keyword." : "Add your first category above."}
+                    />
                   </td>
                 </tr>
               ) : (
@@ -338,14 +223,15 @@ const CategoryManagement = () => {
                       onMouseEnter={(e) => (e.currentTarget.style.background = C.bgDeep)}
                       onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                     >
-                      <td style={{ padding: "12px 18px", fontSize: 11, color: C.textFaint, fontWeight: 700 }}>
+                      <td data-label="#" data-hide-sm style={{ padding: "12px 18px", fontSize: "var(--fs-caption)", color: C.textFaint, fontWeight: 400 }}>
                         {index + 1}
                       </td>
 
-                      <td style={{ padding: "12px 18px" }}>
+                      <td data-label="Category" style={{ padding: "12px 18px" }}>
                         {isEditing ? (
                           <input
                             ref={editInputRef}
+                            aria-label={`New name for ${category.name}`}
                             value={editName}
                             maxLength={50}
                             onChange={(e) => setEditName(e.target.value)}
@@ -353,45 +239,35 @@ const CategoryManagement = () => {
                               if (e.key === "Enter") saveEdit(category);
                               if (e.key === "Escape") cancelEdit();
                             }}
-                            style={{
-                              padding: "7px 12px",
-                              border: `1.5px solid ${C.orange}`,
-                              borderRadius: 10,
-                              boxShadow: "0 0 0 3px rgba(249,115,22,0.1)",
-                              outline: "none",
-                              fontSize: 12,
-                              color: C.textPrimary,
-                              width: "100%",
-                              maxWidth: 260,
-                            }}
+                            className="field-input w-full max-w-xs"
                           />
                         ) : (
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                             <span style={{
-                              width: 28, height: 28, borderRadius: 8,
-                              background: hasBooks ? "#fff7ed" : C.bgDeep,
+                              width: 28, height: 28, borderRadius: "var(--radius-sm)",
+                              background: hasBooks ? C.brandTint : C.bgDeep,
                               border: `1px solid ${hasBooks ? "rgba(249,115,22,0.2)" : C.border}`,
                               display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
                             }}>
                               <Tags size={13} color={hasBooks ? C.orange : C.textFaint} />
                             </span>
-                            <span style={{ fontSize: 13, fontWeight: 700, color: C.textPrimary, fontFamily: "Georgia, serif" }}>
+                            <span style={{ fontSize: "var(--fs-body)", fontWeight: 500, color: C.textPrimary, fontFamily: "var(--font-serif)" }}>
                               {category.name}
                             </span>
                           </div>
                         )}
                       </td>
 
-                      <td style={{ padding: "12px 18px" }}>
+                      <td data-label="Books" style={{ padding: "12px 18px" }}>
                         <span style={{
                           display: "inline-block",
                           minWidth: 28,
                           padding: "3px 10px",
                           borderRadius: 99,
                           textAlign: "center",
-                          fontSize: 11,
-                          fontWeight: 800,
-                          background: hasBooks ? "#fff7ed" : C.bgDeep,
+                          fontSize: "var(--fs-caption)",
+                          fontWeight: 600,
+                          background: hasBooks ? C.brandTint : C.bgDeep,
                           color: hasBooks ? C.orangeDeep : C.textFaint,
                           border: `1px solid ${hasBooks ? "rgba(249,115,22,0.2)" : C.border}`,
                         }}>
@@ -399,49 +275,40 @@ const CategoryManagement = () => {
                         </span>
                       </td>
 
-                      <td style={{ padding: "12px 18px", fontSize: 11, color: C.textMuted, whiteSpace: "nowrap" }}>
+                      <td data-label="Created" data-hide-sm style={{ padding: "12px 18px", fontSize: "var(--fs-caption)", color: C.textMuted, whiteSpace: "nowrap" }}>
                         {formatDate(category.createdAt)}
                       </td>
 
-                      <td style={{ padding: "12px 18px", textAlign: "right", whiteSpace: "nowrap" }}>
+                      <td data-label="Actions" style={{ padding: "12px 18px", textAlign: "right", whiteSpace: "nowrap" }}>
                         {isEditing ? (
-                          <div style={{ display: "inline-flex", gap: 6 }}>
-                            <button title="Save (Enter)" disabled={saving} onClick={() => saveEdit(category)} style={iconButton("#15803d", saving)}>
-                              <Check size={14} />
+                          <div className="inline-flex gap-1.5">
+                            <button type="button" title="Save (Enter)" aria-label="Save new name" disabled={saving} onClick={() => saveEdit(category)} className="btn btn-outline btn-icon btn-sm !text-success">
+                              <Check size={16} aria-hidden="true" />
                             </button>
-                            <button title="Cancel (Esc)" onClick={cancelEdit} style={iconButton(C.textMuted)}>
-                              <X size={14} />
+                            <button type="button" title="Cancel (Esc)" aria-label="Cancel renaming" onClick={cancelEdit} className="btn btn-outline btn-icon btn-sm">
+                              <X size={16} aria-hidden="true" />
                             </button>
                           </div>
                         ) : isConfirming ? (
-                          <div style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: C.red, marginRight: 4 }}>Delete?</span>
-                            <button
-                              disabled={saving}
-                              onClick={() => confirmDelete(category)}
-                              style={{ padding: "6px 12px", borderRadius: 9, border: "none", background: C.red, color: "#fff", fontSize: 11, fontWeight: 800, cursor: saving ? "not-allowed" : "pointer" }}
-                            >
-                              Yes
-                            </button>
-                            <button
-                              onClick={() => setConfirmDeleteId(null)}
-                              style={{ padding: "6px 12px", borderRadius: 9, border: `1.5px solid ${C.border}`, background: C.bgCard, color: C.textMuted, fontSize: 11, fontWeight: 800, cursor: "pointer" }}
-                            >
-                              No
-                            </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <span className="mr-1 text-xs font-semibold text-danger">Delete?</span>
+                            <Button variant="danger" size="sm" loading={saving} onClick={() => confirmDelete(category)} aria-label={`Yes, delete ${category.name}`}>Yes</Button>
+                            <Button variant="outline" size="sm" onClick={() => setConfirmDeleteId(null)}>No</Button>
                           </div>
                         ) : (
-                          <div style={{ display: "inline-flex", gap: 6 }}>
-                            <button title="Rename" onClick={() => startEdit(category)} style={iconButton(C.orange)}>
-                              <Pencil size={13} />
+                          <div className="inline-flex gap-1.5">
+                            <button type="button" title="Rename" aria-label={`Rename ${category.name}`} onClick={() => startEdit(category)} className="btn btn-outline btn-icon btn-sm !text-brand-strong">
+                              <Pencil size={15} aria-hidden="true" />
                             </button>
                             <button
+                              type="button"
                               title={hasBooks ? `Has ${category.bookCount} book${category.bookCount === 1 ? "" : "s"}: move or delete them first` : "Delete"}
+                              aria-label={hasBooks ? `${category.name} cannot be deleted while it has books` : `Delete ${category.name}`}
                               disabled={hasBooks}
                               onClick={() => { setEditingId(null); setConfirmDeleteId(category._id); }}
-                              style={iconButton(C.red, hasBooks)}
+                              className="btn btn-outline btn-icon btn-sm !text-danger disabled:!text-ink-soft"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={15} aria-hidden="true" />
                             </button>
                           </div>
                         )}
@@ -454,7 +321,7 @@ const CategoryManagement = () => {
           </table>
         </div>
       </div>
-    </main>
+    </div>
   );
 };
 

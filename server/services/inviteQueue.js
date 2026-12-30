@@ -8,6 +8,7 @@ import { SETUP_LINK_HOURS } from "../models/userModel.js";
 import { sendEmail, canSendLinkEmails } from "../utils/sendEmail.js";
 import { generateSetPasswordEmailTemplate } from "../utils/emailTemplates.js";
 import { appUrl } from "../utils/appUrl.js";
+import { emailFailureReason } from "../utils/emailFailure.js";
 
 const PER_MINUTE = 20;
 export const dailyLimit = () => Number(process.env.INVITE_DAILY_LIMIT) || 400;
@@ -33,7 +34,7 @@ export const sendSetupEmail = async (user) => {
       generateSetPasswordEmailTemplate(user.name, `${appUrl()}/password/setup/${token}`, SETUP_LINK_HOURS)
     );
   } catch (error) {
-    user.set({ setupToken: null, setupTokenExpire: null, inviteError: String(error.message).slice(0, 255) });
+    user.set({ setupToken: null, setupTokenExpire: null, inviteError: emailFailureReason(error) });
     await user.save();
     throw error;
   }

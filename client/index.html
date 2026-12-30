@@ -2,21 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- The SVG stays sharp at any size; the PNG is for browsers that cannot show one -->
     <link rel="icon" type="image/png" href="/college-logo.png" />
+    <link rel="icon" type="image/svg+xml" href="/college-logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Home screen install (see public/manifest.webmanifest) -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#faf6f0" />
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2" />
     <meta name="apple-mobile-web-app-title" content="Library Scan" />
     
     <title>Panchavati College of Management and Computer Science | Library</title>
     <meta name="description" content="Advanced Library Management & Archival System" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Fonts are self-hosted (see public/fonts and src/index.css). Only the main Figtree file is preloaded. -->
+    <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     
     <style>
       /* Smooth background transition to prevent white flashes on load */

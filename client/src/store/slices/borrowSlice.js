@@ -1,33 +1,19 @@
 import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
-import { toggleRecordBookPopup } from "./popUpSlice";
+import axios from "../../api/http.js";
 
 const borrowSlice = createSlice({
   name: "borrow",
   initialState: {
-    myBorrows: [],
-    allBorrows: [], 
-    borrowHistory:[],
+    allBorrows: [],
+    borrowHistory: [], // the signed-in person's own records, current and returned
+    historyLoading: true,
+    historyError: null,
     loading: false,
     error: null,
     message: null,
   },
   reducers: {
-    // --- Actions for My Borrows (User) ---
-    fetchMyBorrowsRequest: (state) => {
-      state.loading = true;
-      state.error = null;
-    },
-    fetchMyBorrowsSuccess: (state, action) => {
-      state.loading = false;  
-      state.myBorrows = action.payload; // payload: data.borrows
-    },
-    fetchMyBorrowsFailure: (state, action) => {
-      state.loading = false;
-      state.error = action.payload;
-    },
-
     // --- Actions for All Borrows (Admin) ---
     fetchAllBorrowsRequest: (state) => {
       state.loading = true;
@@ -52,10 +38,6 @@ const borrowSlice = createSlice({
       state.loading = false;
       state.message = action.payload; 
     },
-    recordBookFailure: (state, action) => {
-      state.loading = false;
-      state.error = action.payload;
-    },
 
     // --- Returning Logic ---
     returnBookRequest: (state) => {
@@ -71,11 +53,19 @@ const borrowSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
+    // --- The signed-in person's records ---
+    fetchBorrowHistoryRequest: (state) => {
+      state.historyLoading = true;
+      state.historyError = null;
+    },
     fetchBorrowHistorySuccess: (state, action) => {
+      state.historyLoading = false;
       state.borrowHistory = action.payload;
     },
-
-
+    fetchBorrowHistoryFailure: (state, action) => {
+      state.historyLoading = false;
+      state.historyError = action.payload;
+    },
 
     resetBorrowSlice: (state) => {
       state.loading = false;
@@ -86,29 +76,16 @@ const borrowSlice = createSlice({
 });
 
 export const { 
-  fetchMyBorrowsRequest, fetchMyBorrowsSuccess, fetchMyBorrowsFailure,
-  recordBookRequest, recordBookSuccess, recordBookFailure,
+  recordBookRequest, recordBookSuccess,
   fetchAllBorrowsRequest, fetchAllBorrowsSuccess, fetchAllBorrowsFailure,
   returnBookRequest, returnBookSuccess, returnBookFailure,
-  fetchBorrowHistorySuccess,
+  fetchBorrowHistoryRequest, fetchBorrowHistorySuccess, fetchBorrowHistoryFailure,
   resetBorrowSlice
 } = borrowSlice.actions;
 
 // --- Thunks (API Calls) ---
 
-// 1. Fetch User's Active Borrows
-export const fetchMyBorrows = () => async (dispatch) => {
-  dispatch(fetchMyBorrowsRequest());
-  try {
-    const { data } = await axios.get(`${API_BASE}/borrow/my-borrows`, { withCredentials: true });
-    // Note: Matches 'borrows' key from your getBorrowedBooks controller
-    dispatch(fetchMyBorrowsSuccess(data.borrows)); 
-  } catch (error) {
-    dispatch(fetchMyBorrowsFailure(error.response?.data?.message || "Failed to load your books"));
-  }
-};
-
-// 2. Fetch All Borrows (Admin)
+// Every record (Admin)
 export const fetchAllBorrows = () => async (dispatch) => {
   dispatch(fetchAllBorrowsRequest());
   try {
@@ -119,46 +96,38 @@ export const fetchAllBorrows = () => async (dispatch) => {
   }
 };
 
-// 3. Borrow a Book
-export const recordBookBorrow = (bookId) => async (dispatch) => {
+// Give a book to a student at the counter (Admin). Returns null, or why it was refused,
+// so the popup that is still open can show the reason.
+export const issueBook = (bookId, userId) => async (dispatch) => {
   dispatch(recordBookRequest());
   try {
-    const { data } = await axios.post(
-      `${API_BASE}/borrow/borrow`, 
-      { bookId }, 
-      { withCredentials: true }
-    );
+    const { data } = await axios.post(`${API_BASE}/borrow/borrow`, { bookId, userId });
     dispatch(recordBookSuccess(data.message));
-    dispatch(fetchMyBorrows()); // Refresh list immediately
-    dispatch(toggleRecordBookPopup()); // Close popup on success
+    return null;
   } catch (error) {
-    dispatch(recordBookFailure(error.response?.data?.message || "Borrowing failed"));
+    dispatch(resetBorrowSlice());
+    return error.response?.data?.message || "The book could not be issued";
   }
 };
 
-// 4. Return a Book
-// 4. Return a Book
+// Take a book back (Admin)
 export const returnBorrowedBook = (borrowId) => async (dispatch) => {
   dispatch(returnBookRequest());
   try {
-    const { data } = await axios.put(
-      `${API_BASE}/borrow/return/${borrowId}`, // ✅ borrowId in URL
-      {},                                                     // ✅ empty body
-      { withCredentials: true }
-    );
+    const { data } = await axios.put(`${API_BASE}/borrow/return/${borrowId}`, {});
     dispatch(returnBookSuccess(data.message));
-    dispatch(fetchMyBorrows());
   } catch (error) {
     dispatch(returnBookFailure(error.response?.data?.message || "Return failed"));
   }
 };
 
 export const fetchBorrowHistory = () => async (dispatch) => {
+  dispatch(fetchBorrowHistoryRequest());
   try {
-    const { data } = await axios.get(`${API_BASE}/borrow/borrow-history`, { withCredentials: true });
+    const { data } = await axios.get(`${API_BASE}/borrow/borrow-history`);
     dispatch(fetchBorrowHistorySuccess(data.history));
   } catch (error) {
-    console.error("Failed to fetch borrow history:", error);
+    dispatch(fetchBorrowHistoryFailure(error.response?.data?.message || "Your records could not be loaded"));
   }
 };
 

@@ -51,7 +51,6 @@ A full-stack Library Management System built with React, Node.js/Express and MyS
 ShelfSync/
 ├── client/                   # React Frontend
 │   ├── src/
-│   │   ├── assets/
 │   │   ├── components/       # BookManagement, UserDashboard, etc.
 │   │   ├── layout/           # Sidebar, Header
 │   │   ├── pages/            # Home, Login, SetPassword
@@ -164,16 +163,31 @@ npm run lint
 - `npm run build` runs the Vite production build.
 - `npm run lint` runs ESLint against the frontend source.
 
-The frontend package does not define a test script.
+
+
+### Browser tests (accessibility, keyboard, layout)
+
+From the `client/` directory, with MySQL or MariaDB running:
+
+```bash
+npx playwright install chromium   # once
+npm run test:ui
+```
+
+They build the app, start it on the throwaway database `shelfsync_ui_test` (dropped and recreated each run, with email, uploads and AI switched off) and check every page with axe-core, plus keyboard use and layout from 360 px to 1440 px. Set `UI_SCREENSHOTS=<folder>` to save a screenshot of each page. GitHub Actions runs the same checks (`.github/workflows/checks.yml`).
 
 ### Backend tests
 
 From the `server/` directory:
 
 ```bash
-npm test          # unit tests: validation, file reading, duplicate rules
+npm test          # unit tests: validation, file reading, safe error messages, port check
 npm run test:e2e  # full API test; needs MySQL/MariaDB and drops the database shelfsync_test
 ```
+
+GitHub Actions runs both, plus lint and the browser tests. No secrets or real data are used. Three things need real outside accounts, so no automated test covers them: sending email through a real mail server, uploading a cover to Cloudinary, and getting a real answer from the Groq AI service. Check those by hand after setting their keys.
+
+If the port is already taken, the server stops with a message saying so. It never moves to another port by itself.
 
 ---
 
@@ -203,12 +217,20 @@ npm run test:e2e  # full API test; needs MySQL/MariaDB and drops the database sh
 ### Borrow Routes `/api/borrow`
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/borrow` | Borrow a book |
-| PUT | `/return/:borrowId` | Return a book |
-| GET | `/my-borrows` | Get active borrows |
-| GET | `/borrow-history` | Get borrow history |
+| POST | `/borrow` | Issue a book to a student: `{ bookId, userId }` (Admin) |
+| PUT | `/return/:borrowId` | Take a book back (Admin) |
+| GET | `/my-borrows` | Your books that are still out |
+| GET | `/borrow-history` | All your records, with fines |
 | GET | `/overdue` | Get overdue books (Admin) |
 | GET | `/stats` | Get borrow stats (Admin) |
+
+Books are issued and returned at the library counter. A student can have 2 books at a time, for 7 days; a late book costs ₹2 a day.
+
+### AI Routes `/api/ai`
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/status` | Whether AI recommendations are set up (`GROQ_API_KEY`) |
+| POST | `/recommend` | Four suggestions; each says whether the library has it (10 requests per 10 minutes) |
 
 ### Category Routes `/api/categories`
 | Method | Endpoint | Description |
@@ -275,7 +297,7 @@ Columns: `SR.NO, LIB.NO, FULL NAME, COURSE, CLASS, DOB, GENDER, B-GROUP, MOB. NO
 | Feature | User | Admin |
 |---|---|---|
 | Browse Books | ✅ | ✅ |
-| Borrow / Return Books | ✅ | ✅ |
+| Issue / Take Back Books | ❌ | ✅ |
 | View Own Borrow History | ✅ | ✅ |
 | Add / Edit / Delete Books | ❌ | ✅ |
 | View All Users | ❌ | ✅ |

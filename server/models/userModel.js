@@ -2,6 +2,7 @@ import { DataTypes, Model } from "sequelize";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { sequelize } from "../database/db.js";
+import { publicEmailError } from "../utils/emailFailure.js";
 
 export const SETUP_LINK_HOURS = 72;
 
@@ -76,7 +77,7 @@ class User extends Model {
       ...this.profileJSON(),
       inviteQueuedAt: v.inviteQueuedAt ?? null,
       inviteSentAt: v.inviteSentAt ?? null,
-      inviteError: v.inviteError ?? null,
+      inviteError: publicEmailError(v.inviteError),
     };
   }
 }

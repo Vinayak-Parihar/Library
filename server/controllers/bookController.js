@@ -1,6 +1,6 @@
 import ErrorHandler from '../middlewares/errorMiddleware.js';
 import { Book, Notification, Category, categoryInclude } from '../models/index.js';
-import { v2 as cloudinary } from 'cloudinary';
+import { deleteImage, uploadImage } from '../utils/imageUpload.js';
 import catchAsyncErrors from '../middlewares/catchAsyncErrors.js';
 import { parseId } from '../utils/parseId.js';
 
@@ -43,8 +43,7 @@ export const addBook = catchAsyncErrors(async (req, res, next) => {
   let coverImageUrl = null;
   let coverImagePublicId = null;
   if (req.files && req.files.coverImage) {
-    const file = req.files.coverImage;
-    const result = await cloudinary.uploader.upload(file.tempFilePath, {
+    const result = await uploadImage(req.files.coverImage, {
       folder: "shelfsync/books",
       width: 300,
       crop: "scale",
@@ -102,9 +101,7 @@ export const deleteBook = catchAsyncErrors(async (req, res, next) => {
     return next(new ErrorHandler("Book not found", 404));
   }
 
-  if (book.coverImagePublicId) {
-    await cloudinary.uploader.destroy(book.coverImagePublicId);
-  }
+  await deleteImage(book.coverImagePublicId);
 
   // Borrow history and notifications keep their rows (bookId is set to NULL)
   await book.destroy();

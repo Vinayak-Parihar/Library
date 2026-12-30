@@ -14,74 +14,25 @@ import { CLASSES, COURSES } from "../constants/studentFields";
 import { needsInvite, studentStatus } from "../constants/studentStatus";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 
-const C = {
-  bg: "#faf6f0",
-  bgDeep: "#f5ede0",
-  bgCard: "#ffffff",
-  border: "#e8ddd0",
-  orange: "#f97316",
-  orangeDeep: "#ea580c",
-  textPrimary: "#2d1f0e",
-  textMuted: "#a89070",
-  textFaint: "#c4a882",
-  dark: "#1a1612",
-  green: "#22c55e",
-};
+import PageHeader from "./ui/PageHeader";
 
+import { C } from "../constants/theme";
+import SearchBox from "./ui/SearchBox";
+import Button from "./ui/Button";
+import StatChips from "./ui/StatChips";
+import Spinner from "./ui/Spinner";
 const PAGE_SIZE = 50;
 const COLUMNS = ["#", "User", "Lib No", "Status", "Course", "Gender", "Role", "Joined", "Books", "Actions"];
 const STATUS_COLORS = {
-  active: { bg: "#f0fdf4", color: "#15803d", border: "#bbf7d0" },
-  pending: { bg: "#fff7ed", color: "#c2410c", border: "#fed7aa" },
-  deactivated: { bg: "#fef2f2", color: "#b91c1c", border: "#fecaca" },
+  active: { bg: C.successTint, color: C.success, border: C.successLine },
+  pending: { bg: C.brandTint, color: C.orangeText, border: "#fed7aa" },
+  deactivated: { bg: C.dangerTint, color: C.red, border: C.dangerLine },
 };
-
-const selectStyle = {
-  padding: "9px 12px",
-  background: "#fff",
-  border: `1.5px solid ${C.border}`,
-  borderRadius: 12,
-  fontSize: 12,
-  color: C.textPrimary,
-  outline: "none",
-};
-
-const actionStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 30,
-  height: 30,
-  background: "#fff",
-  border: `1.5px solid ${C.border}`,
-  borderRadius: 9,
-  color: C.textPrimary,
-  cursor: "pointer",
-};
-
-const buttonStyle = (primary) => ({
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  padding: "9px 16px",
-  background: primary ? C.orange : "#fff",
-  color: primary ? "#fff" : C.textPrimary,
-  border: primary ? "1.5px solid transparent" : `1.5px solid ${C.border}`,
-  borderRadius: 12,
-  fontSize: 10,
-  fontWeight: 800,
-  letterSpacing: "0.15em",
-  textTransform: "uppercase",
-  cursor: "pointer",
-  boxShadow: primary ? "0 4px 12px rgba(249,115,22,0.25)" : "none",
-  fontFamily: "system-ui, sans-serif",
-});
 
 const Users = () => {
   const dispatch = useDispatch();
   const { allUsers = [], loading, invites } = useSelector((state) => state.users);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [filters, setFilters] = useState({ course: "", className: "", status: "" });
   const [page, setPage] = useState(1);
@@ -173,62 +124,19 @@ const Users = () => {
   };
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: C.bg,
-        padding: "28px 28px 40px",
-        fontFamily: "system-ui, sans-serif",
-        boxSizing: "border-box",
-      }}
-    >
+    <div className="page min-h-full bg-cream">
       {/* ── Page header ── */}
-      <div
-        style={{
-          marginBottom: 24,
-          opacity: mounted ? 1 : 0,
-          transform: mounted ? "translateY(0)" : "translateY(-10px)",
-          transition: "opacity 0.4s ease, transform 0.4s ease",
-        }}
-      >
-        <p
-          style={{
-            fontSize: 9,
-            fontWeight: 800,
-            letterSpacing: "0.28em",
-            textTransform: "uppercase",
-            color: C.orange,
-            margin: "0 0 6px",
-          }}
-        >
-          Management
-        </p>
-        <h1
-          style={{
-            fontSize: 22,
-            fontWeight: 900,
-            color: C.textPrimary,
-            fontFamily: "Georgia, serif",
-            margin: 0,
-            letterSpacing: "-0.02em",
-          }}
-        >
-          User Base
-        </h1>
-        <p style={{ fontSize: 11, color: C.textMuted, margin: "5px 0 0" }}>
-          Students and administrators. Only admins can create accounts.
-        </p>
-      </div>
+      <PageHeader title="User Base" subtitle="Students and administrators. Only admins can create accounts." />
 
       {/* ── Setup email notices ── */}
       {invites && (!invites.emailReady || invites.queued > 0) && (
         <p
           style={{
-            fontSize: 12,
+            fontSize: "var(--fs-small)",
             color: "#9a3412",
-            background: "#fff7ed",
+            background: C.brandTint,
             border: "1.5px solid #fed7aa",
-            borderRadius: 12,
+            borderRadius: "var(--radius-md)",
             padding: "10px 14px",
             margin: "0 0 16px",
           }}
@@ -251,109 +159,35 @@ const Users = () => {
           transition: "opacity 0.4s ease 80ms, transform 0.4s ease 80ms",
         }}
       >
-        {[
+        <StatChips items={[
           { label: "Total Users", value: allUsers.length, color: C.textPrimary, bg: C.bgCard },
           { label: "Admins", value: admins, color: C.dark, bg: C.dark, light: true },
-          { label: "Members", value: members, color: C.orange, bg: "#fff7ed", border: "rgba(249,115,22,0.2)" },
-          { label: "Pending", value: pending, color: "#15803d", bg: "#f0fdf4", border: "#bbf7d0" },
-        ].map(({ label, value, color, bg, light, border }) => (
-          <div
-            key={label}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "9px 16px",
-              background: bg,
-              border: `1.5px solid ${border || C.border}`,
-              borderRadius: 12,
-              boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-            }}
-          >
-            <span
-              style={{
-                fontSize: 16,
-                fontWeight: 900,
-                color: light ? "#fff" : color,
-                fontFamily: "Georgia, serif",
-                lineHeight: 1,
-              }}
-            >
-              {value}
-            </span>
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 700,
-                letterSpacing: "0.15em",
-                textTransform: "uppercase",
-                color: light ? "rgba(255,255,255,0.6)" : C.textMuted,
-              }}
-            >
-              {label}
-            </span>
-          </div>
-        ))}
+          { label: "Members", value: members, color: C.orangeText, bg: C.brandTint, border: "rgba(249,115,22,0.2)" },
+          { label: "Pending", value: pending, color: C.success, bg: C.successTint, border: C.successLine },
+        ]} />
 
-        {/* Spacer + Search */}
-        <div style={{ flex: 1, minWidth: 180, maxWidth: 300, marginLeft: "auto" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 9,
-              padding: "9px 14px",
-              background: searchFocused ? C.bgCard : C.bgDeep,
-              border: `1.5px solid ${searchFocused ? C.orange : C.border}`,
-              borderRadius: 12,
-              boxShadow: searchFocused ? "0 0 0 3px rgba(249,115,22,0.1)" : "none",
-              transition: "all 0.2s ease",
-            }}
-          >
-            <Search size={13} color={searchFocused ? C.orange : C.textFaint} />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => search(e.target.value)}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              placeholder="Search name, email, lib no…"
-              aria-label="Search users"
-              style={{
-                flex: 1,
-                background: "transparent",
-                border: "none",
-                outline: "none",
-                fontSize: 12,
-                color: C.textPrimary,
-                fontFamily: "system-ui, sans-serif",
-              }}
-            />
-            {searchQuery && (
-              <button
-                onClick={() => search("")}
-                aria-label="Clear search"
-                style={{ background: "none", border: "none", cursor: "pointer", color: C.textFaint, display: "flex" }}
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-        </div>
+        {/* Search */}
+        <SearchBox
+          value={searchQuery}
+          onChange={search}
+          placeholder="Search name, email, lib no…"
+          label="Search users"
+          className="ml-auto w-full sm:w-72"
+        />
 
       </div>
 
       {/* ── Filters and actions ── */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
-        <select aria-label="Filter by course" value={filters.course} onChange={setFilter("course")} style={selectStyle}>
+        <select aria-label="Filter by course" value={filters.course} onChange={setFilter("course")} className="field-input !w-auto">
           <option value="">All courses</option>
           {COURSES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select aria-label="Filter by class" value={filters.className} onChange={setFilter("className")} style={selectStyle}>
+        <select aria-label="Filter by class" value={filters.className} onChange={setFilter("className")} className="field-input !w-auto">
           <option value="">All classes</option>
           {CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <select aria-label="Filter by status" value={filters.status} onChange={setFilter("status")} style={selectStyle}>
+        <select aria-label="Filter by status" value={filters.status} onChange={setFilter("status")} className="field-input !w-auto">
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="pending">Pending</option>
@@ -362,19 +196,16 @@ const Users = () => {
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginLeft: "auto" }}>
           {toInvite.length > 0 && invites?.emailReady && (
-            <button type="button" onClick={inviteAll} disabled={sending} style={buttonStyle(false)}>
-              <Send size={14} />
+            <Button variant="outline" onClick={inviteAll} loading={sending} icon={Send}>
               Send invites ({toInvite.length})
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={() => setPopup({ type: "import" })} style={buttonStyle(false)}>
-            <Upload size={14} />
+          <Button variant="outline" onClick={() => setPopup({ type: "import" })} icon={Upload}>
             Import
-          </button>
-          <button type="button" onClick={() => setPopup({ type: "create" })} style={buttonStyle(true)}>
-            <UserPlus size={14} />
+          </Button>
+          <Button onClick={() => setPopup({ type: "create" })} icon={UserPlus}>
             Add Student
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -391,8 +222,8 @@ const Users = () => {
         style={{
           background: C.bgCard,
           border: `1.5px solid ${C.border}`,
-          borderRadius: 16,
-          boxShadow: "0 2px 16px rgba(0,0,0,0.04)",
+          borderRadius: "var(--radius-lg)",
+          boxShadow: "var(--shadow-soft)",
           overflow: "hidden",
           opacity: mounted ? 1 : 0,
           transform: mounted ? "translateY(0)" : "translateY(16px)",
@@ -400,7 +231,7 @@ const Users = () => {
         }}
       >
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <table className="rtable-cards" style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr style={{ background: C.bgDeep, borderBottom: `1.5px solid ${C.border}` }}>
                 {COLUMNS.map((h) => (
@@ -409,12 +240,12 @@ const Users = () => {
                     style={{
                       padding: "12px 11px",
                       textAlign: "left",
-                      fontSize: 8,
-                      fontWeight: 800,
-                      letterSpacing: "0.22em",
+                      fontSize: "var(--fs-label)",
+                      fontWeight: 600,
+                      letterSpacing: "var(--tracking-eyebrow)",
                       textTransform: "uppercase",
                       color: C.textFaint,
-                      fontFamily: "system-ui, sans-serif",
+                      fontFamily: "var(--font-sans)",
                       whiteSpace: "nowrap",
                       background: C.bgDeep,
                     }}
@@ -429,17 +260,7 @@ const Users = () => {
               {loading && allUsers.length === 0 ? (
                 <tr>
                   <td colSpan={COLUMNS.length} style={{ padding: "60px 0", textAlign: "center" }}>
-                    <div
-                      style={{
-                        width: 24,
-                        height: 24,
-                        border: `2px solid ${C.border}`,
-                        borderTopColor: C.orange,
-                        borderRadius: "50%",
-                        animation: "spin 0.8s linear infinite",
-                        margin: "0 auto",
-                      }}
-                    />
+                    <Spinner className="py-0" />
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
@@ -451,7 +272,7 @@ const Users = () => {
                         height: 48,
                         background: C.bgDeep,
                         border: `1.5px solid ${C.border}`,
-                        borderRadius: 14,
+                        borderRadius: "var(--radius-lg)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -460,7 +281,7 @@ const Users = () => {
                     >
                       <UsersIcon size={20} color={C.textFaint} />
                     </div>
-                    <p style={{ fontSize: 12, color: C.textMuted, margin: 0, fontWeight: 600 }}>
+                    <p style={{ fontSize: "var(--fs-small)", color: C.textMuted, margin: 0, fontWeight: 400 }}>
                       {filtering ? "No users match your search or filters" : "No users found"}
                     </p>
                   </td>
@@ -479,13 +300,13 @@ const Users = () => {
                     onMouseLeave={(e) => (e.currentTarget.style.background = C.bgCard)}
                   >
                     {/* # */}
-                    <td
+                    <td data-label="#" data-hide-sm
                       style={{
                         padding: "14px 11px",
-                        fontSize: 10,
+                        fontSize: "var(--fs-caption)",
                         color: C.textFaint,
-                        fontFamily: "Georgia, serif",
-                        fontWeight: 700,
+                        fontFamily: "var(--font-serif)",
+                        fontWeight: 400,
                         width: 40,
                       }}
                     >
@@ -493,13 +314,13 @@ const Users = () => {
                     </td>
 
                     {/* User */}
-                    <td style={{ padding: "14px 11px" }}>
+                    <td data-label="User" data-primary style={{ padding: "14px 11px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div
                           style={{
                             width: 34,
                             height: 34,
-                            borderRadius: 10,
+                            borderRadius: "var(--radius-sm)",
                             overflow: "hidden",
                             flexShrink: 0,
                             border: `2px solid rgba(249,115,22,0.15)`,
@@ -526,26 +347,25 @@ const Users = () => {
                                 justifyContent: "center",
                               }}
                             >
-                              <span style={{ color: "#fff", fontSize: 10, fontWeight: 800 }}>
+                              <span style={{ color: "#fff", fontSize: "var(--fs-caption)", fontWeight: 600 }}>
                                 {getInitials(user.name)}
                               </span>
                             </div>
                           )}
                         </div>
-                        <div>
+                        <div style={{ minWidth: 150, maxWidth: 210, overflowWrap: "anywhere" }}>
                           <p
                             style={{
-                              fontSize: 12,
-                              fontWeight: 700,
+                              fontSize: "var(--fs-small)",
+                              fontWeight: 600,
                               color: C.textPrimary,
                               margin: 0,
-                              fontFamily: "Georgia, serif",
-                              whiteSpace: "nowrap",
+                              fontFamily: "var(--font-serif)",
                             }}
                           >
                             {user.name}
                           </p>
-                          <p style={{ fontSize: 11, color: C.textMuted, margin: "2px 0 0", whiteSpace: "nowrap" }}>
+                          <p style={{ fontSize: "var(--fs-caption)", color: C.textMuted, margin: "2px 0 0" }}>
                             {user.email}
                           </p>
                         </div>
@@ -553,12 +373,12 @@ const Users = () => {
                     </td>
 
                     {/* Library number */}
-                    <td style={{ padding: "14px 11px", fontSize: 12, fontWeight: 700, color: C.textPrimary, fontFamily: "Georgia, serif", whiteSpace: "nowrap" }}>
+                    <td data-label="Lib no" style={{ padding: "14px 11px", fontSize: "var(--fs-small)", fontWeight: 500, color: C.textPrimary, fontFamily: "var(--font-serif)", whiteSpace: "nowrap" }}>
                       {user.libraryNo || <span style={{ color: C.textFaint }}>—</span>}
                     </td>
 
                     {/* Status */}
-                    <td style={{ padding: "14px 11px", whiteSpace: "nowrap" }}>
+                    <td data-label="Status" style={{ padding: "14px 11px", whiteSpace: "nowrap" }}>
                       {(() => {
                         const status = user.role === "admin" ? { key: "active", label: "Active" } : studentStatus(user);
                         const colors = STATUS_COLORS[status.key];
@@ -571,17 +391,17 @@ const Users = () => {
                                 background: colors.bg,
                                 color: colors.color,
                                 border: `1px solid ${colors.border}`,
-                                borderRadius: 8,
-                                fontSize: 9,
-                                fontWeight: 800,
-                                letterSpacing: "0.12em",
+                                borderRadius: "var(--radius-sm)",
+                                fontSize: "var(--fs-label)",
+                                fontWeight: 600,
+                                letterSpacing: "var(--tracking-label)",
                                 textTransform: "uppercase",
                               }}
                             >
                               {status.label}
                             </span>
                             {status.detail && (
-                              <p title={user.inviteError || undefined} style={{ fontSize: 9, color: C.textMuted, margin: "4px 0 0" }}>
+                              <p title={user.inviteError || undefined} style={{ fontSize: "var(--fs-caption)", color: C.textMuted, margin: "4px 0 0" }}>
                                 {status.detail}
                               </p>
                             )}
@@ -591,10 +411,10 @@ const Users = () => {
                     </td>
 
                     {/* Course + class */}
-                    <td style={{ padding: "14px 11px", fontSize: 11, color: C.textMuted, whiteSpace: "nowrap" }}>
+                    <td data-label="Course" style={{ padding: "14px 11px", fontSize: "var(--fs-caption)", color: C.textMuted, whiteSpace: "nowrap" }}>
                       {user.course ? (
                         <>
-                          <span style={{ color: C.textPrimary, fontWeight: 700 }}>{user.course}</span>
+                          <span style={{ color: C.textPrimary, fontWeight: 500 }}>{user.course}</span>
                           {user.className && <span> · {user.className}</span>}
                         </>
                       ) : (
@@ -603,12 +423,12 @@ const Users = () => {
                     </td>
 
                     {/* Gender */}
-                    <td style={{ padding: "14px 11px", fontSize: 11, color: C.textMuted, whiteSpace: "nowrap" }}>
+                    <td data-label="Gender" data-hide-sm style={{ padding: "14px 11px", fontSize: "var(--fs-caption)", color: C.textMuted, whiteSpace: "nowrap" }}>
                       {user.gender || <span style={{ color: C.textFaint }}>—</span>}
                     </td>
 
                     {/* Role */}
-                    <td style={{ padding: "14px 11px" }}>
+                    <td data-label="Role" style={{ padding: "14px 11px" }}>
                       {user.role === "admin" ? (
                         <span
                           style={{
@@ -618,10 +438,10 @@ const Users = () => {
                             padding: "4px 10px",
                             background: C.dark,
                             color: "#fff",
-                            borderRadius: 8,
-                            fontSize: 9,
-                            fontWeight: 800,
-                            letterSpacing: "0.12em",
+                            borderRadius: "var(--radius-sm)",
+                            fontSize: "var(--fs-label)",
+                            fontWeight: 600,
+                            letterSpacing: "var(--tracking-label)",
                             textTransform: "uppercase",
                             whiteSpace: "nowrap",
                           }}
@@ -636,13 +456,13 @@ const Users = () => {
                             alignItems: "center",
                             gap: 5,
                             padding: "4px 10px",
-                            background: "#fff7ed",
-                            color: C.orange,
+                            background: C.brandTint,
+                            color: C.orangeText,
                             border: `1px solid rgba(249,115,22,0.2)`,
-                            borderRadius: 8,
-                            fontSize: 9,
-                            fontWeight: 800,
-                            letterSpacing: "0.12em",
+                            borderRadius: "var(--radius-sm)",
+                            fontSize: "var(--fs-label)",
+                            fontWeight: 600,
+                            letterSpacing: "var(--tracking-label)",
                             textTransform: "uppercase",
                             whiteSpace: "nowrap",
                           }}
@@ -654,10 +474,10 @@ const Users = () => {
                     </td>
 
                     {/* Joined */}
-                    <td
+                    <td data-label="Joined" data-hide-sm
                       style={{
                         padding: "14px 11px",
-                        fontSize: 11,
+                        fontSize: "var(--fs-caption)",
                         color: C.textMuted,
                         whiteSpace: "nowrap",
                       }}
@@ -666,45 +486,45 @@ const Users = () => {
                     </td>
 
                     {/* Books */}
-                    <td style={{ padding: "14px 11px" }}>
+                    <td data-label="Books" style={{ padding: "14px 11px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         <span
                           style={{
-                            fontSize: 13,
-                            fontWeight: 800,
+                            fontSize: "var(--fs-body)",
+                            fontWeight: 500,
                             color: C.textPrimary,
-                            fontFamily: "Georgia, serif",
+                            fontFamily: "var(--font-serif)",
                           }}
                         >
                           {user.activeBorrows ?? 0}
                         </span>
-                        <span style={{ fontSize: 9, color: C.textFaint, fontWeight: 600 }}>
+                        <span style={{ fontSize: "var(--fs-caption)", color: C.textFaint, fontWeight: 400 }}>
                           borrowed
                         </span>
                       </div>
                     </td>
 
                     {/* Actions (students only) */}
-                    <td className="col-actions" style={{ padding: "14px 11px", whiteSpace: "nowrap", background: "inherit" }}>
+                    <td data-label="Actions" data-actions className="col-actions" style={{ padding: "14px 11px", whiteSpace: "nowrap", background: "inherit" }}>
                       {user.role === "user" && (
-                        <div style={{ display: "flex", gap: 6 }}>
-                          <button type="button" style={actionStyle} title="View" aria-label={`View ${user.name}`}
+                        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                          <button type="button" className="btn btn-outline btn-icon btn-sm" title="View" aria-label={`View ${user.name}`}
                             onClick={() => setPopup({ type: "view", id: user.id })}>
                             <Eye size={13} />
                           </button>
-                          <button type="button" style={actionStyle} title="Edit" aria-label={`Edit ${user.name}`}
+                          <button type="button" className="btn btn-outline btn-icon btn-sm" title="Edit" aria-label={`Edit ${user.name}`}
                             onClick={() => setPopup({ type: "edit", id: user.id })}>
                             <Pencil size={13} />
                           </button>
                           {!user.passwordSet && user.isActive !== false && (
-                            <button type="button" style={actionStyle} disabled={busyId === user.id}
+                            <button type="button" className="btn btn-outline btn-icon btn-sm" disabled={busyId === user.id}
                               title="Send setup email" aria-label={`Send setup email to ${user.name}`}
                               onClick={() => resend(user)}>
                               <Send size={13} />
                             </button>
                           )}
                           <button type="button" disabled={busyId === user.id}
-                            style={{ ...actionStyle, color: user.isActive === false ? "#15803d" : "#b91c1c" }}
+                            className="btn btn-outline btn-icon btn-sm" style={{ color: user.isActive === false ? C.success : C.red }}
                             title={user.isActive === false ? "Activate" : "Deactivate"}
                             aria-label={`${user.isActive === false ? "Activate" : "Deactivate"} ${user.name}`}
                             onClick={() => toggleActive(user)}>
@@ -732,11 +552,11 @@ const Users = () => {
               justifyContent: "space-between",
             }}
           >
-            <p style={{ fontSize: 10, color: C.textMuted, margin: 0, fontWeight: 600 }}>
+            <p style={{ fontSize: "var(--fs-caption)", color: C.textMuted, margin: 0, fontWeight: 400 }}>
               Showing{" "}
-              <span style={{ color: C.textPrimary, fontWeight: 800 }}>{shown.length}</span>{" "}
+              <span style={{ color: C.textPrimary, fontWeight: 600 }}>{shown.length}</span>{" "}
               of{" "}
-              <span style={{ color: C.textPrimary, fontWeight: 800 }}>{filtered.length}</span>{" "}
+              <span style={{ color: C.textPrimary, fontWeight: 600 }}>{filtered.length}</span>{" "}
               users
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -744,13 +564,13 @@ const Users = () => {
                 <button
                   onClick={clearFilters}
                   style={{
-                    fontSize: 10,
-                    color: C.orange,
+                    fontSize: "var(--fs-caption)",
+                    color: C.orangeText,
                     background: "none",
                     border: "none",
                     cursor: "pointer",
-                    fontWeight: 700,
-                    fontFamily: "system-ui",
+                    fontWeight: 600,
+                    fontFamily: "var(--font-sans)",
                   }}
                 >
                   Clear filters
@@ -758,13 +578,13 @@ const Users = () => {
               )}
               {pages > 1 && (
                 <>
-                  <button type="button" style={buttonStyle(false)} disabled={current === 1} onClick={() => setPage(current - 1)}>
+                  <Button variant="outline" size="sm" disabled={current === 1} onClick={() => setPage(current - 1)}>
                     Previous
-                  </button>
-                  <span style={{ fontSize: 11, color: C.textMuted }}>Page {current} of {pages}</span>
-                  <button type="button" style={buttonStyle(false)} disabled={current === pages} onClick={() => setPage(current + 1)}>
+                  </Button>
+                  <span style={{ fontSize: "var(--fs-caption)", color: C.textMuted }}>Page {current} of {pages}</span>
+                  <Button variant="outline" size="sm" disabled={current === pages} onClick={() => setPage(current + 1)}>
                     Next
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -780,7 +600,7 @@ const Users = () => {
           .col-actions { position: sticky; right: 0; box-shadow: -1px 0 0 ${C.border}; }
         }
       `}</style>
-    </main>
+    </div>
   );
 };
 

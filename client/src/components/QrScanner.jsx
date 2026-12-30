@@ -112,7 +112,7 @@ const QrScanner = ({ onResult }) => {
   }, [onResult]);
 
   return (
-    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#1a1612] flex items-center justify-center">
+    <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-dark flex items-center justify-center">
       {error ? (
         <div className="text-center text-white px-6">
           <CameraOff className="w-10 h-10 mx-auto mb-3 text-orange-400" />

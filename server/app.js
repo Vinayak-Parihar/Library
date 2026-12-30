@@ -7,8 +7,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import { connectDB } from "./database/db.js";
-import { errorMiddleware } from "./middlewares/errorMiddleware.js";
+import ErrorHandler, { errorMiddleware } from "./middlewares/errorMiddleware.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import bookRoutes from "./routes/bookRouter.js";
@@ -20,14 +19,10 @@ import categoryRouter from "./routes/categoryRouter.js";
 import libraryRouter from "./routes/libraryRouter.js";
 import suggestionRouter from "./routes/suggestionRouter.js";
 
-import { notifyUsers } from "./services/notifyUsers.js";
-
 export const app = express();
 
 // Behind Hostinger's (or any) HTTPS proxy: trust X-Forwarded-* for protocol and client IP
 app.set("trust proxy", 1);
-
-// CORS - Multi-origin (supports Netlify, Vercel, and localhost)
 
 // CORS - Allow production, Vercel previews, and localhost
 const allowedOrigins = [
@@ -73,7 +68,7 @@ app.use(
       }
 
       console.error(`CORS blocked: ${origin}`);
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      return callback(new ErrorHandler("The library server does not accept requests from this web address.", 403));
     },
 
     credentials: true,
@@ -93,35 +88,6 @@ app.use(
 
 
 
-// const allowedOrigins = [
-//   "https://shelf-sync-1.vercel.app",
-//   "http://localhost:5173",
-// ].filter(Boolean);
-
-// // Also add FRONTEND_URL dynamically if set
-// if (process.env.FRONTEND_URL) {
-//   allowedOrigins.push(process.env.FRONTEND_URL);
-// }
-
-// app.use(
-//   cors({
-//     origin: function (origin, callback) {
-//       if (!origin) return callback(null, true);
-//       if (allowedOrigins.includes(origin)) return callback(null, true);
-//       console.error(`CORS blocked: ${origin}`);
-//       return callback(new Error(`CORS blocked for origin: ${origin}`));
-//     },
-//     credentials: true,
-//     methods: ["GET", "POST", "PUT", "DELETE","OPTIONS"],
-//     allowedHeaders: ["Content-Type", "Authorization", "X-Request-Timestamp"],
-//     preflightContinue: false,      // ← cors handles OPTIONS itself
-//     optionsSuccessStatus: 204,
-//   })
-// );
-
-// // app.options("/(.*)",cors());
-
-// // Middlewares
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -157,15 +123,14 @@ app.use("/api/categories", categoryRouter);
 app.use("/api/library", libraryRouter);
 app.use("/api/suggestions", suggestionRouter);
 
-notifyUsers();
-
 // Production: serve the built React app (client/dist) from this same server, so the
 // site and /api share one origin. Any non-API GET falls back to index.html for the router.
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../client/dist");
 if (fs.existsSync(path.join(clientDist, "index.html"))) {
   app.use(express.static(clientDist, { index: false, maxAge: "1h" }));
   app.use((req, res, next) => {
-    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    // A missing script or style (an old page after a new release) must be a 404, not the home page
+    if (req.method !== "GET" || req.path.startsWith("/api") || req.path.startsWith("/assets/")) return next();
     res.sendFile(path.join(clientDist, "index.html"));
   });
 }
@@ -173,7 +138,7 @@ if (fs.existsSync(path.join(clientDist, "index.html"))) {
 // Add BEFORE errorMiddleware
 app.use((req, res) => {
   console.log("❌ Unmatched route:", req.method, req.url);
-  res.status(404).json({ message: `Route ${req.method} ${req.url} not found` });
+  res.status(404).json({ success: false, message: `Route ${req.method} ${req.url} not found` });
 });
 
 // Error middleware (ALWAYS LAST)

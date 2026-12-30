@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { logoutUser } from "../store/slices/authSlice";
-import { Bell, LogOut, User, Trash2, ScanLine } from "lucide-react";
+import { Bell, LogOut, User, Trash2, ScanLine, Menu } from "lucide-react";
 import toast from "react-hot-toast";
 import ScanModal from "../components/ScanModal";
 import InstallMenuItem from "../components/InstallMenuItem";
@@ -11,29 +11,43 @@ import ProfilePopup from "../popups/ProfilePopup";
 import { fetchNotifications, markAllNotificationsRead, deleteNotification } from "../store/slices/notificationSlice";
 import { COLLEGE_NAME } from "../constants/college";
 
-const typeStyles = {
-  book_added:    { dot: "#10b981", label: "Added",    bg: "#f0fdf4", text: "#065f46" },
-  book_deleted:  { dot: "#ef4444", label: "Deleted",  bg: "#fef2f2", text: "#991b1b" },
-  book_borrowed: { dot: "#3b82f6", label: "Borrowed", bg: "#eff6ff", text: "#1e40af" },
-  book_returned: { dot: "#8b5cf6", label: "Returned", bg: "#f5f3ff", text: "#5b21b6" },
-  profile_request: { dot: "#f59e0b", label: "Request", bg: "#fffbeb", text: "#92400e" },
-  overdue:       { dot: "#f97316", label: "Overdue",  bg: "#fff7ed", text: "#9a3412" },
+const TYPE_STYLES = {
+  book_added: { dot: "bg-emerald-500", tint: "bg-success-tint" },
+  book_deleted: { dot: "bg-red-500", tint: "bg-danger-tint" },
+  book_borrowed: { dot: "bg-blue-500", tint: "bg-blue-50" },
+  book_returned: { dot: "bg-violet-500", tint: "bg-violet-50" },
+  profile_request: { dot: "bg-amber-500", tint: "bg-amber-50" },
+  overdue: { dot: "bg-brand", tint: "bg-brand-tint" },
 };
+const OTHER_TYPE = { dot: "bg-gray-400", tint: "bg-gray-50" };
 
-const Header = () => {
+const iconButton = "relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border-0 transition-colors";
+const dropdown = "absolute top-[calc(100%+8px)] z-[999] overflow-hidden rounded-2xl border-[1.5px] border-line bg-cream shadow-[var(--shadow-pop)]";
+const menuItem = "flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-[9px] text-left font-sans max-md:min-h-11";
+
+// onMenuClick / menuOpen: phones only, they open and close the side menu from the header itself
+const Header = ({ onMenuClick, menuOpen = false }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const { notifications, unreadCount, loading } = useSelector((state) => state.notifications);
 
   const [scrolled, setScrolled] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
+  const [open, setOpen] = useState(null); // "profile", "notifications" or nothing
   const [profilePopupOpen, setProfilePopupOpen] = useState(false);
-
   const [scanning, setScanning] = useState(false);
   const profileRef = useRef(null);
+  const profileButton = useRef(null);
+  const menuRef = useRef(null);
   const notifRef = useRef(null);
+  const notifButton = useRef(null);
+  const panelRef = useRef(null);
+  const startAt = useRef("first"); // which menu item gets focus when the menu opens
+  const menuId = useId();
+  const panelId = useId();
+
+  const profileOpen = open === "profile";
+  const notifOpen = open === "notifications";
 
   useEffect(() => { dispatch(fetchNotifications()); }, [dispatch]);
 
@@ -43,18 +57,80 @@ const Header = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const menuItems = () => [...(menuRef.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+
+  // Focus moves into whatever has just opened
   useEffect(() => {
-    const handleClick = (e) => {
-      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
-      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
+    if (open === "profile") {
+      const items = menuItems();
+      items[startAt.current === "last" ? items.length - 1 : 0]?.focus();
+    }
+    if (open === "notifications") panelRef.current?.focus();
+  }, [open]);
+
+  // A click or tap outside closes whichever is open
+  useEffect(() => {
+    if (!open) return undefined;
+    const box = open === "profile" ? profileRef : notifRef;
+    const handlePointer = (event) => {
+      if (!box.current?.contains(event.target)) setOpen(null);
     };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
+    document.addEventListener("pointerdown", handlePointer);
+    return () => document.removeEventListener("pointerdown", handlePointer);
+  }, [open]);
+
+  const close = (button) => {
+    button.current?.focus();
+    setOpen(null);
+  };
+
+  const toggleProfile = () => {
+    startAt.current = "first";
+    setOpen(profileOpen ? null : "profile");
+  };
+
+  const onProfileButtonKey = (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    startAt.current = event.key === "ArrowUp" ? "last" : "first";
+    if (profileOpen) {
+      const items = menuItems();
+      items[startAt.current === "last" ? items.length - 1 : 0]?.focus();
+    } else setOpen("profile");
+  };
+
+  // Enter and Space activate the item: they are real buttons
+  const onMenuKey = (event) => {
+    const items = menuItems();
+    const at = items.indexOf(document.activeElement);
+    const next = {
+      ArrowDown: (at + 1) % items.length,
+      ArrowUp: (at - 1 + items.length) % items.length,
+      Home: 0,
+      End: items.length - 1,
+    }[event.key];
+    if (next !== undefined) {
+      event.preventDefault();
+      items[next]?.focus();
+    } else if (event.key === "Tab") {
+      close(profileButton); // the Tab itself then moves on from the menu button
+    }
+  };
+
+  const onEscape = (event, button) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    close(button);
+  };
+
+  // Tabbing out of an open panel closes it
+  const closeOnBlur = (event) => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(null);
+  };
 
   const openScanner = () => {
-    setNotifOpen(false);
-    setProfileOpen(false);
+    setOpen(null);
     if (canUseCamera()) setScanning(true);
     else toast.error("Scanning here needs a secure https:// address. Use your phone's camera on the door QR code instead.");
   };
@@ -64,116 +140,57 @@ const Header = () => {
     navigate("/login");
   };
 
+  // These buttons disappear once used, so focus stays in the panel
+  const fromPanel = (action) => {
+    panelRef.current?.focus();
+    dispatch(action);
+  };
+
   const initials = user?.name
     ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
     : "?";
 
-  // Inline styles matching landing/login page
-  const styles = {
-    header: {
-      position: "sticky",
-      top: 0,
-      zIndex: 42, // above the menu-button row (40), below the side menu and its backdrop (45, 50)
-      fontFamily: "'Georgia', serif",
-      background: scrolled ? "rgba(250,246,240,0.98)" : "rgba(250,246,240,0.92)",
-      backdropFilter: "blur(20px)",
-      boxShadow: scrolled
-        ? "0 1px 0 0 #e8ddd0, 0 4px 24px -4px rgba(0,0,0,0.06)"
-        : "0 1px 0 0 #e8ddd0",
-      transition: "all 0.4s ease",
-    },
-    accentBar: {
-      height: 3,
-      background: "linear-gradient(90deg, #f97316, #ea580c 40%, #c2410c)",
-    },
-    inner: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      height: 64,
-    },
-    rightSection: {
-      display: "flex",
-      alignItems: "center",
-      gap: 6,
-      flexShrink: 0,
-    },
-    iconBtn: (active) => ({
-      position: "relative",
-      width: 42,
-      height: 42,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: 10,
-      border: "none",
-      cursor: "pointer",
-      background: active ? "#fff7ed" : "transparent",
-      color: active ? "#f97316" : "#4a3728",
-      transition: "all 0.2s ease",
-    }),
-    notifBadge: {
-      position: "absolute",
-      top: 1,
-      right: 0,
-      minWidth: 19,
-      height: 19,
-      padding: "0 4px",
-      border: "2px solid #faf6f0",
-      background: "#f97316",
-      borderRadius: 10,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: 10,
-      fontWeight: 800,
-      color: "#fff",
-      fontFamily: "system-ui, sans-serif",
-      boxShadow: "0 2px 6px rgba(249,115,22,0.4)",
-    },
-    // Dropdown styles
-    dropdown: {
-      position: "absolute",
-      right: 0,
-      top: "calc(100% + 8px)",
-      background: "#faf6f0",
-      border: "1.5px solid #e8ddd0",
-      borderRadius: 16,
-      boxShadow: "0 20px 60px rgba(0,0,0,0.12)",
-      zIndex: 999,
-      overflow: "hidden",
-    },
-    notifHeader: {
-      padding: "14px 16px",
-      borderBottom: "1px solid #e8ddd0",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      background: "#f5ede0",
-    },
-    profileHeader: {
-      padding: "20px 16px",
-      background: "#1a1612",
-      position: "relative",
-      overflow: "hidden",
-    },
-  };
+  const avatar = (textSize) =>
+    user?.avatar?.url ? (
+      <img src={user.avatar.url} alt="" className="h-full w-full object-cover" />
+    ) : (
+      <span className={`flex h-full w-full items-center justify-center bg-brand-strong font-sans font-semibold text-white ${textSize}`}>
+        {initials}
+      </span>
+    );
 
   return (
     <>
-      <header style={styles.header}>
+      {/* z-index below the side menu and its backdrop (45, 50) */}
+      <header
+        className={`sticky top-0 z-[42] font-serif backdrop-blur-xl transition-all duration-300 ${
+          scrolled ? "bg-cream/[0.98] shadow-[0_1px_0_0_var(--color-line),0_4px_24px_-4px_rgba(0,0,0,0.06)]" : "bg-cream/[0.92] shadow-[0_1px_0_0_var(--color-line)]"
+        }`}
+      >
         {/* Accent line */}
-        <div style={styles.accentBar} />
+        <div className="h-[3px] bg-[linear-gradient(90deg,#f97316,#ea580c_40%,#c2410c)]" />
 
-        <div style={styles.inner} className="px-3 lg:px-8">
+        <div className="flex h-16 items-center justify-between px-3 lg:px-8">
 
           {/* ── LEFT ── */}
-          <p className="m-0 flex-1 min-w-0 pr-3 text-[11px] sm:text-[13px] lg:text-base font-extrabold leading-snug text-[#1a1612]">
+          {onMenuClick && (
+            <button
+              type="button"
+              onClick={onMenuClick}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              aria-controls="app-sidebar"
+              className="btn btn-ghost btn-icon -ml-1 mr-1 shrink-0 md:hidden"
+            >
+              <Menu size={22} aria-hidden="true" />
+            </button>
+          )}
+          <p className="m-0 flex-1 min-w-0 pr-3 text-[12px] sm:text-[14px] lg:text-base font-semibold leading-snug text-dark">
             {COLLEGE_NAME}
           </p>
 
           {/* ── RIGHT ── */}
-          <div style={styles.rightSection}>
+          <div className="flex shrink-0 items-center gap-1.5">
 
             {/* Students: scan the library door QR code from any page */}
             {user?.role === "user" && (
@@ -182,115 +199,115 @@ const Header = () => {
                 onClick={openScanner}
                 aria-label="Scan library QR code"
                 title="Scan library QR code"
-                style={styles.iconBtn(false)}
-                onMouseEnter={e => e.currentTarget.style.background = "#f5ede0"}
-                onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                className={`${iconButton} bg-transparent text-ink-mid hover:bg-cream-deep`}
               >
-                <ScanLine size={24} />
+                <ScanLine size={24} aria-hidden="true" />
               </button>
             )}
 
             {/* Notifications */}
-            <div className="static sm:relative" ref={notifRef}>
+            <div className="static sm:relative" ref={notifRef} onBlur={closeOnBlur} onKeyDown={(event) => notifOpen && onEscape(event, notifButton)}>
               <button
-                onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); }}
-                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-                style={styles.iconBtn(notifOpen)}
-                onMouseEnter={e => { if (!notifOpen) e.currentTarget.style.background = "#f5ede0"; }}
-                onMouseLeave={e => { if (!notifOpen) e.currentTarget.style.background = "transparent"; }}
+                ref={notifButton}
+                type="button"
+                onClick={() => setOpen(notifOpen ? null : "notifications")}
+                aria-label={unreadCount > 0 ? `Notifications, ${unreadCount > 9 ? "9+" : unreadCount} unread` : "Notifications"}
+                aria-expanded={notifOpen}
+                aria-haspopup="dialog"
+                aria-controls={notifOpen ? panelId : undefined}
+                className={`${iconButton} ${notifOpen ? "bg-brand-tint text-brand-strong" : "bg-transparent text-ink-mid hover:bg-cream-deep"}`}
               >
-                <Bell size={24} />
+                <Bell size={24} aria-hidden="true" />
                 {unreadCount > 0 && (
-                  <span style={styles.notifBadge}>
+                  <span aria-hidden="true" className="absolute right-0 top-px flex h-[19px] min-w-[19px] items-center justify-center rounded-lg border-2 border-cream bg-brand-strong px-1 font-sans text-[12px] font-semibold text-white">
                     {unreadCount > 9 ? "9+" : unreadCount}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="right-3 sm:right-0 w-[calc(100%-24px)] max-w-[340px] sm:w-[340px]" style={{ ...styles.dropdown, right: undefined }}>
-                  <div style={styles.notifHeader}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.15em", textTransform: "uppercase", color: "#2d1f0e", margin: 0, fontFamily: "system-ui" }}>
-                        Notifications
-                      </p>
+                <div
+                  ref={panelRef}
+                  id={panelId}
+                  role="dialog"
+                  aria-label="Notifications"
+                  tabIndex={-1}
+                  className={`${dropdown} right-3 w-[calc(100%-24px)] max-w-[340px] outline-none sm:right-0 sm:w-[340px]`}
+                >
+                  <div className="flex items-center justify-between border-b border-line bg-cream-deep px-4 py-3.5">
+                    <div className="flex items-center gap-2">
+                      <h2 className="m-0 font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-ink">Notifications</h2>
                       {unreadCount > 0 && (
-                        <span style={{ padding: "2px 8px", background: "#f97316", color: "#fff", borderRadius: 10, fontSize: 9, fontWeight: 800, fontFamily: "system-ui" }}>
-                          {unreadCount}
-                        </span>
+                        <span className="rounded-lg bg-brand-strong px-2 py-0.5 font-sans text-[12px] font-semibold text-white">{unreadCount}</span>
                       )}
                     </div>
                     {unreadCount > 0 && (
                       <button
-                        onClick={() => dispatch(markAllNotificationsRead())}
-                        style={{ fontSize: 10, color: "#f97316", background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontFamily: "system-ui" }}
+                        type="button"
+                        onClick={() => fromPanel(markAllNotificationsRead())}
+                        className="hit-44 cursor-pointer border-0 bg-transparent font-sans text-[12px] font-semibold text-brand-deep hover:underline"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
 
-                  <div style={{ maxHeight: 320, overflowY: "auto" }}>
+                  <div className="max-h-[320px] overflow-y-auto" tabIndex={notifications.length ? 0 : undefined} role="region" aria-label="Notification list">
                     {loading ? (
-                      <div style={{ display: "flex", justifyContent: "center", padding: 40 }}>
-                        <div style={{ width: 20, height: 20, border: "2px solid #e8ddd0", borderTopColor: "#f97316", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+                      <div className="flex justify-center p-10" role="status">
+                        <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-brand" />
+                        <span className="sr-only">Loading notifications</span>
                       </div>
                     ) : notifications.length === 0 ? (
-                      <div style={{ padding: 40, textAlign: "center" }}>
-                        <div style={{ width: 48, height: 48, background: "#f5ede0", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
-                          <Bell size={20} color="#c4a882" />
+                      <div className="p-10 text-center font-sans">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-cream-deep text-tan" aria-hidden="true">
+                          <Bell size={20} />
                         </div>
-                        <p style={{ fontSize: 11, color: "#a89070", fontFamily: "system-ui", margin: 0 }}>All caught up</p>
-                        <p style={{ fontSize: 10, color: "#c4a882", fontFamily: "system-ui", margin: "4px 0 0" }}>No new notifications</p>
+                        <p className="m-0 text-[12px] text-ink-soft">All caught up</p>
+                        <p className="m-0 mt-1 text-[12px] text-ink-soft">No new notifications</p>
                       </div>
                     ) : (
-                      notifications.map((notif) => {
-                        const s = typeStyles[notif.type] || { dot: "#9ca3af", bg: "#f9fafb", text: "#374151" };
-                        return (
-                          <div
-                            key={notif._id}
-                            style={{
-                              display: "flex",
-                              alignItems: "flex-start",
-                              gap: 12,
-                              padding: "12px 16px",
-                              background: !notif.read ? "#fff7ed" : "transparent",
-                              borderBottom: "1px solid #f0e8d8",
-                              transition: "background 0.15s",
-                            }}
-                            onMouseEnter={e => { if (notif.read) e.currentTarget.style.background = "#faf0e6"; }}
-                            onMouseLeave={e => { if (notif.read) e.currentTarget.style.background = "transparent"; }}
-                          >
-                            <div style={{ marginTop: 2, width: 24, height: 24, borderRadius: 8, background: s.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                              <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.dot, display: "block" }} />
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <p style={{ fontSize: 12, color: "#2d1f0e", margin: 0, lineHeight: 1.5, fontFamily: "system-ui" }}>{notif.message}</p>
-                              <p style={{ fontSize: 10, color: "#a89070", margin: "4px 0 0", fontFamily: "system-ui" }}>
-                                {new Date(notif.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                              </p>
-                            </div>
-                            {!notif.read && <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#f97316", flexShrink: 0, marginTop: 4 }} />}
-                            <button
-                              onClick={() => dispatch(deleteNotification(notif._id))}
-                              style={{ background: "none", border: "none", cursor: "pointer", color: "#d4c4b0", padding: 2, borderRadius: 4, display: "flex", flexShrink: 0, transition: "color 0.15s" }}
-                              onMouseEnter={e => e.currentTarget.style.color = "#ef4444"}
-                              onMouseLeave={e => e.currentTarget.style.color = "#d4c4b0"}
+                      <ul className="m-0 list-none p-0 font-sans">
+                        {notifications.map((notif) => {
+                          const style = TYPE_STYLES[notif.type] || OTHER_TYPE;
+                          return (
+                            <li
+                              key={notif._id}
+                              className={`flex items-start gap-3 border-b border-line-soft px-4 py-3 transition-colors ${notif.read ? "hover:bg-cream-deep" : "bg-brand-tint"}`}
                             >
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                        );
-                      })
+                              <span aria-hidden="true" className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${style.tint}`}>
+                                <span className={`block h-2 w-2 rounded-full ${style.dot}`} />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="m-0 text-[13px] leading-normal text-ink">
+                                  {!notif.read && <span className="sr-only">Unread: </span>}
+                                  {notif.message}
+                                </p>
+                                <p className="m-0 mt-1 text-[12px] text-ink-soft">
+                                  {new Date(notif.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                </p>
+                              </div>
+                              {!notif.read && <span aria-hidden="true" className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />}
+                              <button
+                                type="button"
+                                onClick={() => fromPanel(deleteNotification(notif._id))}
+                                aria-label={`Delete notification: ${notif.message}`}
+                                className="hit-44 flex shrink-0 cursor-pointer rounded-md border-0 bg-transparent p-0.5 text-ink-soft hover:text-danger"
+                              >
+                                <Trash2 size={12} aria-hidden="true" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
                   </div>
 
-                  <div style={{ padding: "10px 16px", borderTop: "1px solid #e8ddd0", background: "#f5ede0" }}>
+                  <div className="border-t border-line bg-cream-deep px-4 py-2.5">
                     <button
-                      onClick={() => dispatch(fetchNotifications())}
-                      style={{ width: "100%", fontSize: 10, color: "#a89070", background: "none", border: "none", cursor: "pointer", fontFamily: "system-ui", fontWeight: 600 }}
-                      onMouseEnter={e => e.currentTarget.style.color = "#2d1f0e"}
-                      onMouseLeave={e => e.currentTarget.style.color = "#a89070"}
+                      type="button"
+                      onClick={() => fromPanel(fetchNotifications())}
+                      className="w-full cursor-pointer border-0 bg-transparent font-sans text-[12px] text-ink-soft hover:text-ink max-md:min-h-11"
                     >
                       Refresh
                     </button>
@@ -300,97 +317,66 @@ const Header = () => {
             </div>
 
             {/* Profile */}
-            <div style={{ position: "relative" }} ref={profileRef}>
+            <div className="relative" ref={profileRef} onKeyDown={(event) => profileOpen && onEscape(event, profileButton)}>
               <button
-                onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); }}
-                aria-label="Account menu"
+                ref={profileButton}
+                type="button"
+                onClick={toggleProfile}
+                onKeyDown={onProfileButtonKey}
+                aria-label={user?.avatar?.url ? "Account menu" : `${initials}, account menu`}
                 aria-expanded={profileOpen}
-                style={{
-                  display: "flex",
-                  padding: 4,
-                  borderRadius: 10,
-                  border: "none",
-                  background: profileOpen ? "#f5ede0" : "transparent",
-                  cursor: "pointer",
-                  transition: "background 0.2s",
-                }}
-                onMouseEnter={e => { if (!profileOpen) e.currentTarget.style.background = "#f5ede0"; }}
-                onMouseLeave={e => { if (!profileOpen) e.currentTarget.style.background = "transparent"; }}
+                aria-haspopup="menu"
+                aria-controls={profileOpen ? menuId : undefined}
+                className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border-0 p-1 transition-colors ${profileOpen ? "bg-cream-deep" : "bg-transparent hover:bg-cream-deep"}`}
               >
-                <div style={{ width: 34, height: 34, borderRadius: 10, overflow: "hidden", flexShrink: 0, border: "2px solid #e8ddd0", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
-                  {user?.avatar?.url ? (
-                    <img src={user.avatar.url} alt="Profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  ) : (
-                    <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #f97316, #ea580c)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <span style={{ color: "#fff", fontSize: 11, fontWeight: 800, fontFamily: "system-ui" }}>{initials}</span>
-                    </div>
-                  )}
-                </div>
+                <span className="block h-[34px] w-[34px] shrink-0 overflow-hidden rounded-lg border-2 border-line shadow-md">
+                  {avatar("text-[12px]")}
+                </span>
               </button>
 
               {profileOpen && (
-                <div style={{ ...styles.dropdown, width: 240 }}>
+                <div className={`${dropdown} right-0 w-60`}>
                   {/* Profile header */}
-                  <div style={styles.profileHeader}>
-                    <div style={{
-                      position: "absolute", top: -20, right: -20, width: 80, height: 80,
-                      background: "rgba(249,115,22,0.12)", borderRadius: "50%",
-                    }} />
-                    <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 12 }}>
-                      <div style={{ width: 44, height: 44, borderRadius: 12, overflow: "hidden", border: "2px solid rgba(255,255,255,0.15)", flexShrink: 0 }}>
-                        {user?.avatar?.url ? (
-                          <img src={user.avatar.url} alt="Profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                        ) : (
-                          <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #f97316, #c2410c)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <span style={{ color: "#fff", fontSize: 13, fontWeight: 800 }}>{initials}</span>
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <p style={{ color: "#fff", fontSize: 13, fontWeight: 700, margin: 0, fontFamily: "'Georgia', serif", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {user?.name}
-                        </p>
-                        <p style={{ color: "#e8ddd0", fontSize: 11, margin: "3px 0 0", fontFamily: "system-ui", lineHeight: 1.4, overflowWrap: "anywhere" }}>
-                          {user?.email}
-                        </p>
+                  <div className="relative overflow-hidden bg-dark px-4 py-5">
+                    <div aria-hidden="true" className="absolute -right-5 -top-5 h-20 w-20 rounded-full bg-brand/10" />
+                    <div className="relative flex items-center gap-3">
+                      <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border-2 border-white/15">{avatar("text-sm")}</div>
+                      <div className="min-w-0">
+                        <p className="m-0 truncate font-serif text-sm font-semibold text-white">{user?.name}</p>
+                        <p className="m-0 mt-[3px] font-sans text-[12px] leading-snug text-line [overflow-wrap:anywhere]">{user?.email}</p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Menu items */}
-                  <div style={{ padding: 6 }}>
-                    {[
-                      { icon: User, label: "View profile", action: () => { setProfilePopupOpen(true); setProfileOpen(false); } },
-                    ].map(({ icon: Icon, label, action }) => (
+                  <div ref={menuRef} id={menuId} role="menu" aria-label="Account" onKeyDown={onMenuKey}>
+                    <div role="none" className="p-1.5">
                       <button
-                        key={label}
-                        onClick={action}
-                        style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 10, border: "none", background: "transparent", cursor: "pointer", transition: "background 0.15s", fontFamily: "system-ui" }}
-                        onMouseEnter={e => e.currentTarget.style.background = "#f5ede0"}
-                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        onClick={() => {
+                          close(profileButton); // the popup hands focus back here when it closes
+                          setProfilePopupOpen(true);
+                        }}
+                        className={`${menuItem} hover:bg-cream-deep focus-visible:bg-cream-deep`}
                       >
-                        <div style={{ width: 26, height: 26, borderRadius: 8, background: "#f0e8d8", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.15s" }}>
-                          <Icon size={12} color="#a89070" />
-                        </div>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: "#4a3728" }}>{label}</span>
+                        <span aria-hidden="true" className="flex h-[26px] w-[26px] items-center justify-center rounded-lg bg-line-soft text-ink-soft">
+                          <User size={12} />
+                        </span>
+                        <span className="text-[13px] font-medium text-ink-mid">View profile</span>
                       </button>
-                    ))}
-                    {/* The installed app is the scanner, so only students get it */}
-                    {user?.role === "user" && <InstallMenuItem onInstall={() => setProfileOpen(false)} />}
-                  </div>
+                      {/* The installed app is the scanner, so only students get it */}
+                      {user?.role === "user" && <InstallMenuItem onInstall={() => close(profileButton)} />}
+                    </div>
 
-                  <div style={{ padding: 6, borderTop: "1px solid #e8ddd0" }}>
-                    <button
-                      onClick={handleLogout}
-                      style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 10, border: "none", background: "transparent", cursor: "pointer", transition: "background 0.15s", fontFamily: "system-ui" }}
-                      onMouseEnter={e => e.currentTarget.style.background = "#fef2f2"}
-                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}
-                    >
-                      <div style={{ width: 26, height: 26, borderRadius: 8, background: "#fef2f2", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <LogOut size={12} color="#ef4444" />
-                      </div>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: "#ef4444" }}>Sign out</span>
-                    </button>
+                    <div role="none" className="border-t border-line p-1.5">
+                      <button type="button" role="menuitem" tabIndex={-1} onClick={handleLogout} className={`${menuItem} hover:bg-danger-tint focus-visible:bg-danger-tint`}>
+                        <span aria-hidden="true" className="flex h-[26px] w-[26px] items-center justify-center rounded-lg bg-danger-tint text-danger">
+                          <LogOut size={12} />
+                        </span>
+                        <span className="text-[13px] font-medium text-danger">Sign out</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

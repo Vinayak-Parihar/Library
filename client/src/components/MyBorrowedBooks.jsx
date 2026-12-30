@@ -1,34 +1,34 @@
 import React, { useState, useEffect } from "react";
-import { BookA, Eye, BookOpen, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { BookA, Eye, BookOpen, Clock, AlertCircle, RefreshCw } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchMyBorrows } from "../store/slices/borrowSlice";
+import { fetchBorrowHistory } from "../store/slices/borrowSlice";
 import { toggleReadBookPopup } from "../store/slices/popUpSlice";
 import ReadBookPopup from "../popups/ReadBookPopup";
 
-const C = {
-  bg: "#faf6f0",
-  bgDeep: "#f5ede0",
-  bgCard: "#ffffff",
-  border: "#e8ddd0",
-  orange: "#f97316",
-  orangeDeep: "#ea580c",
-  textPrimary: "#2d1f0e",
-  textMuted: "#a89070",
-  textFaint: "#c4a882",
-  dark: "#1a1612",
-  green: "#22c55e",
-};
+import PageHeader from "./ui/PageHeader";
+
+import { C } from "../constants/theme";
+import StatChips from "./ui/StatChips";
+import Tabs from "./ui/Tabs";
+import EmptyState from "./ui/EmptyState";
+import Button from "./ui/Button";
+import Spinner from "./ui/Spinner";
+// Columns left out beside the side menu on tablets and small laptops, so the fine and the
+// View button stay on screen. The borrow date and fine move under other cells instead.
+const HIDDEN_WHEN_NARROW = { "#": "md:max-xl:hidden", "Borrowed On": "md:max-xl:hidden", Fine: "md:max-xl:hidden" };
+const TIGHT = "md:max-lg:px-2.5!"; // less padding on tablets
+const fineText = (record) => (record.fine > 0 ? `₹${record.fine}${record.returned ? "" : " so far"}` : "None");
 
 const MyBorrowedBooks = () => {
   const dispatch = useDispatch();
-  const { myBorrows = [] } = useSelector((state) => state.borrow || {});
-  const { readBookPopup } = useSelector((state) => state.popups || {});
+  const { borrowHistory: records, historyLoading, historyError } = useSelector((state) => state.borrow);
+  const { readBookPopup } = useSelector((state) => state.popup);
   const [filter, setFilter] = useState("active");
   const [readBook, setReadBook] = useState({});
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    dispatch(fetchMyBorrows());
+    dispatch(fetchBorrowHistory());
     setTimeout(() => setMounted(true), 60);
   }, [dispatch]);
 
@@ -46,8 +46,8 @@ const MyBorrowedBooks = () => {
   const isOverdue = (record) =>
     !record.returned && new Date(record.dueDate) < new Date();
 
-  const returnedBooks = myBorrows.filter((r) => r.returned === true);
-  const activeBooks = myBorrows.filter((r) => r.returned === false);
+  const returnedBooks = records.filter((r) => r.returned);
+  const activeBooks = records.filter((r) => !r.returned);
   const overdueBooks = activeBooks.filter((r) => isOverdue(r));
   const booksToDisplay = filter === "returned" ? returnedBooks : activeBooks;
 
@@ -58,52 +58,9 @@ const MyBorrowedBooks = () => {
 
   return (
     <>
-      <main
-        style={{
-          minHeight: "100vh",
-          background: C.bg,
-          padding: "28px 28px 40px",
-          fontFamily: "system-ui, sans-serif",
-          boxSizing: "border-box",
-        }}
-      >
+      <div className="page min-h-full bg-cream">
         {/* ── Page header ── */}
-        <div
-          style={{
-            marginBottom: 24,
-            opacity: mounted ? 1 : 0,
-            transform: mounted ? "translateY(0)" : "translateY(-10px)",
-            transition: "opacity 0.4s ease, transform 0.4s ease",
-          }}
-        >
-          <p
-            style={{
-              fontSize: 9,
-              fontWeight: 800,
-              letterSpacing: "0.28em",
-              textTransform: "uppercase",
-              color: C.orange,
-              margin: "0 0 6px",
-            }}
-          >
-            Personal
-          </p>
-          <h1
-            style={{
-              fontSize: 22,
-              fontWeight: 900,
-              color: C.textPrimary,
-              fontFamily: "Georgia, serif",
-              margin: 0,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            My Borrowed Books
-          </h1>
-          <p style={{ fontSize: 11, color: C.textMuted, margin: "5px 0 0" }}>
-            Track your current and past borrowing activity
-          </p>
-        </div>
+        <PageHeader eyebrow="Student" title="My Borrowed Books" subtitle="Books you have now, books you have returned, and any fine" />
 
         {/* ── Stat chips + tabs row ── */}
         <div
@@ -121,111 +78,18 @@ const MyBorrowedBooks = () => {
         >
           {/* Stat chips */}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {[
-              { label: "Total", value: myBorrows.length, color: C.textPrimary, bg: C.bgCard },
-              { label: "Active", value: activeBooks.length, color: C.orange, bg: "#fff7ed", border: "rgba(249,115,22,0.2)" },
-              { label: "Returned", value: returnedBooks.length, color: "#15803d", bg: "#f0fdf4", border: "#bbf7d0" },
+            <StatChips items={[
+              { label: "Total", value: records.length, color: C.textPrimary, bg: C.bgCard },
+              { label: "Active", value: activeBooks.length, color: C.orangeText, bg: C.brandTint, border: "rgba(249,115,22,0.2)" },
+              { label: "Returned", value: returnedBooks.length, color: C.success, bg: C.successTint, border: C.successLine },
               ...(overdueBooks.length > 0
-                ? [{ label: "Overdue", value: overdueBooks.length, color: "#dc2626", bg: "#fef2f2", border: "#fecaca" }]
+                ? [{ label: "Overdue", value: overdueBooks.length, color: C.red, bg: C.dangerTint, border: C.dangerLine }]
                 : []),
-            ].map(({ label, value, color, bg, border }) => (
-              <div
-                key={label}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 9,
-                  padding: "8px 14px",
-                  background: bg,
-                  border: `1.5px solid ${border || C.border}`,
-                  borderRadius: 12,
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 900,
-                    color,
-                    fontFamily: "Georgia, serif",
-                    lineHeight: 1,
-                  }}
-                >
-                  {value}
-                </span>
-                <span
-                  style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    letterSpacing: "0.15em",
-                    textTransform: "uppercase",
-                    color: C.textMuted,
-                  }}
-                >
-                  {label}
-                </span>
-              </div>
-            ))}
+            ]} />
           </div>
 
           {/* Toggle tabs */}
-          <div
-            style={{
-              display: "flex",
-              background: C.bgDeep,
-              border: `1.5px solid ${C.border}`,
-              borderRadius: 12,
-              padding: 4,
-              gap: 3,
-            }}
-          >
-            {tabs.map(({ key, label, count }) => {
-              const active = filter === key;
-              return (
-                <button
-                  key={key}
-                  onClick={() => setFilter(key)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 7,
-                    padding: "7px 16px",
-                    borderRadius: 9,
-                    border: active ? `1.5px solid rgba(249,115,22,0.2)` : "1.5px solid transparent",
-                    background: active ? C.bgCard : "transparent",
-                    cursor: "pointer",
-                    transition: "all 0.2s ease",
-                    boxShadow: active ? "0 2px 8px rgba(0,0,0,0.06)" : "none",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: active ? C.textPrimary : C.textMuted,
-                      letterSpacing: "0.02em",
-                      transition: "color 0.2s",
-                    }}
-                  >
-                    {label}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 9,
-                      fontWeight: 800,
-                      padding: "2px 7px",
-                      borderRadius: 6,
-                      background: active ? C.orange : C.border,
-                      color: active ? "#fff" : C.textMuted,
-                      transition: "all 0.2s",
-                    }}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <Tabs variant="segmented" label="Borrow status" value={filter} onChange={setFilter} items={tabs} />
         </div>
 
         {/* ── Table card ── */}
@@ -233,8 +97,8 @@ const MyBorrowedBooks = () => {
           style={{
             background: C.bgCard,
             border: `1.5px solid ${C.border}`,
-            borderRadius: 16,
-            boxShadow: "0 2px 16px rgba(0,0,0,0.04)",
+            borderRadius: "var(--radius-lg)",
+            boxShadow: "var(--shadow-soft)",
             overflow: "hidden",
             opacity: mounted ? 1 : 0,
             transform: mounted ? "translateY(0)" : "translateY(16px)",
@@ -242,21 +106,22 @@ const MyBorrowedBooks = () => {
           }}
         >
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table className="rtable-cards" style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: C.bgDeep, borderBottom: `1.5px solid ${C.border}` }}>
-                  {["#", "Book", "Borrowed On", "Due Date", "Status", "View"].map((h) => (
+                  {["#", "Book", "Borrowed On", "Due Date", "Status", "Fine", "View"].map((h) => (
                     <th
                       key={h}
+                      className={`${HIDDEN_WHEN_NARROW[h] || ""} ${TIGHT}`}
                       style={{
                         padding: "12px 18px",
                         textAlign: "left",
-                        fontSize: 8,
-                        fontWeight: 800,
-                        letterSpacing: "0.22em",
+                        fontSize: "var(--fs-label)",
+                        fontWeight: 600,
+                        letterSpacing: "var(--tracking-eyebrow)",
                         textTransform: "uppercase",
                         color: C.textFaint,
-                        fontFamily: "system-ui, sans-serif",
+                        fontFamily: "var(--font-sans)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -266,7 +131,26 @@ const MyBorrowedBooks = () => {
                 </tr>
               </thead>
               <tbody>
-                {booksToDisplay.length > 0 ? (
+                {historyLoading && records.length === 0 ? (
+                  <tr>
+                    <td colSpan={7}>
+                      <Spinner label="Loading your records…" />
+                    </td>
+                  </tr>
+                ) : historyError && records.length === 0 ? (
+                  <tr>
+                    <td colSpan={7}>
+                      <div role="alert">
+                        <EmptyState
+                          icon={RefreshCw}
+                          title="Your records could not be loaded"
+                          description={historyError}
+                          action={<Button onClick={() => dispatch(fetchBorrowHistory())}>Try again</Button>}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ) : booksToDisplay.length > 0 ? (
                   booksToDisplay.map((record, index) => {
                     const overdue = isOverdue(record);
                     return (
@@ -280,13 +164,13 @@ const MyBorrowedBooks = () => {
                         onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                       >
                         {/* # */}
-                        <td
+                        <td data-label="#" data-hide-sm className={HIDDEN_WHEN_NARROW["#"]}
                           style={{
                             padding: "14px 18px",
-                            fontSize: 10,
+                            fontSize: "var(--fs-caption)",
                             color: C.textFaint,
-                            fontFamily: "Georgia, serif",
-                            fontWeight: 700,
+                            fontFamily: "var(--font-serif)",
+                            fontWeight: 400,
                             width: 40,
                           }}
                         >
@@ -294,13 +178,15 @@ const MyBorrowedBooks = () => {
                         </td>
 
                         {/* Book */}
-                        <td style={{ padding: "14px 18px" }}>
+                        <td data-label="Book" data-primary className={TIGHT} style={{ padding: "14px 18px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                            {/* No cover on tablets: the four columns left have no room for it */}
                             <div
+                              className="md:max-lg:hidden"
                               style={{
                                 width: 36,
                                 height: 50,
-                                borderRadius: 7,
+                                borderRadius: 6,
                                 overflow: "hidden",
                                 flexShrink: 0,
                                 border: `1px solid ${C.border}`,
@@ -334,12 +220,13 @@ const MyBorrowedBooks = () => {
                             </div>
                             <div style={{ minWidth: 0 }}>
                               <p
+                                className="md:max-lg:max-w-32!"
                                 style={{
-                                  fontSize: 12,
-                                  fontWeight: 700,
+                                  fontSize: "var(--fs-small)",
+                                  fontWeight: 600,
                                   color: C.textPrimary,
                                   margin: 0,
-                                  fontFamily: "Georgia, serif",
+                                  fontFamily: "var(--font-serif)",
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
                                   whiteSpace: "nowrap",
@@ -349,8 +236,9 @@ const MyBorrowedBooks = () => {
                                 {record.book?.title || "Unknown Title"}
                               </p>
                               <p
+                                className="md:max-lg:max-w-32!"
                                 style={{
-                                  fontSize: 10,
+                                  fontSize: "var(--fs-caption)",
                                   color: C.textMuted,
                                   margin: "3px 0 0",
                                   overflow: "hidden",
@@ -361,12 +249,15 @@ const MyBorrowedBooks = () => {
                               >
                                 {record.book?.author || "Unknown Author"}
                               </p>
+                              <p className="m-0 mt-0.5 hidden text-xs text-ink-soft md:max-xl:block">
+                                Borrowed {formatDate(record.borrowDate || record.createdAt)}
+                              </p>
                             </div>
                           </div>
                         </td>
 
                         {/* Borrowed On */}
-                        <td style={{ padding: "14px 18px", fontSize: 11, color: C.textMuted, whiteSpace: "nowrap" }}>
+                        <td data-label="Borrowed on" className={HIDDEN_WHEN_NARROW["Borrowed On"]} style={{ padding: "14px 18px", fontSize: "var(--fs-caption)", color: C.textMuted, whiteSpace: "nowrap" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
                             <Clock size={10} color={C.textFaint} />
                             {formatDate(record.borrowDate || record.createdAt)}
@@ -374,18 +265,18 @@ const MyBorrowedBooks = () => {
                         </td>
 
                         {/* Due Date */}
-                        <td style={{ padding: "14px 18px", whiteSpace: "nowrap" }}>
+                        <td data-label="Due date" className={TIGHT} style={{ padding: "14px 18px", whiteSpace: "nowrap" }}>
                           <span
                             style={{
-                              fontSize: 11,
+                              fontSize: "var(--fs-caption)",
                               fontWeight: 600,
-                              color: overdue ? "#dc2626" : C.textMuted,
+                              color: overdue ? C.dangerBright : C.textMuted,
                             }}
                           >
                             {overdue && (
                               <AlertCircle
                                 size={10}
-                                color="#dc2626"
+                                color={C.dangerBright}
                                 style={{ display: "inline", marginRight: 4, verticalAlign: "middle" }}
                               />
                             )}
@@ -394,7 +285,7 @@ const MyBorrowedBooks = () => {
                         </td>
 
                         {/* Status */}
-                        <td style={{ padding: "14px 18px" }}>
+                        <td data-label="Status" className={TIGHT} style={{ padding: "14px 18px" }}>
                           {record.returned ? (
                             <span
                               style={{
@@ -402,13 +293,13 @@ const MyBorrowedBooks = () => {
                                 alignItems: "center",
                                 gap: 5,
                                 padding: "4px 10px",
-                                background: "#f0fdf4",
-                                color: "#15803d",
-                                border: "1px solid #bbf7d0",
-                                borderRadius: 8,
-                                fontSize: 9,
-                                fontWeight: 800,
-                                letterSpacing: "0.12em",
+                                background: C.successTint,
+                                color: C.success,
+                                border: `1px solid ${C.successLine}`,
+                                borderRadius: "var(--radius-sm)",
+                                fontSize: "var(--fs-label)",
+                                fontWeight: 600,
+                                letterSpacing: "var(--tracking-label)",
                                 textTransform: "uppercase",
                                 whiteSpace: "nowrap",
                               }}
@@ -431,13 +322,13 @@ const MyBorrowedBooks = () => {
                                 alignItems: "center",
                                 gap: 5,
                                 padding: "4px 10px",
-                                background: "#fef2f2",
-                                color: "#dc2626",
-                                border: "1px solid #fecaca",
-                                borderRadius: 8,
-                                fontSize: 9,
-                                fontWeight: 800,
-                                letterSpacing: "0.12em",
+                                background: C.dangerTint,
+                                color: C.red,
+                                border: `1px solid ${C.dangerLine}`,
+                                borderRadius: "var(--radius-sm)",
+                                fontSize: "var(--fs-label)",
+                                fontWeight: 600,
+                                letterSpacing: "var(--tracking-label)",
                                 textTransform: "uppercase",
                                 whiteSpace: "nowrap",
                               }}
@@ -447,7 +338,7 @@ const MyBorrowedBooks = () => {
                                   width: 6,
                                   height: 6,
                                   borderRadius: "50%",
-                                  background: "#dc2626",
+                                  background: C.dangerBright,
                                   display: "inline-block",
                                   animation: "pulse 1.5s infinite",
                                 }}
@@ -461,13 +352,13 @@ const MyBorrowedBooks = () => {
                                 alignItems: "center",
                                 gap: 5,
                                 padding: "4px 10px",
-                                background: "#fff7ed",
-                                color: C.orange,
+                                background: C.brandTint,
+                                color: C.orangeText,
                                 border: `1px solid rgba(249,115,22,0.2)`,
-                                borderRadius: 8,
-                                fontSize: 9,
-                                fontWeight: 800,
-                                letterSpacing: "0.12em",
+                                borderRadius: "var(--radius-sm)",
+                                fontSize: "var(--fs-label)",
+                                fontWeight: 600,
+                                letterSpacing: "var(--tracking-label)",
                                 textTransform: "uppercase",
                                 whiteSpace: "nowrap",
                               }}
@@ -485,38 +376,28 @@ const MyBorrowedBooks = () => {
                               In Use
                             </span>
                           )}
+                          {record.fine > 0 && (
+                            <p className="m-0 mt-1 hidden whitespace-nowrap text-xs font-semibold text-danger md:max-xl:block">
+                              Fine {fineText(record)}
+                            </p>
+                          )}
+                        </td>
+
+                        {/* Fine: set on return; for a book still out, what is due today */}
+                        <td data-label="Fine" className={HIDDEN_WHEN_NARROW.Fine} style={{ padding: "14px 18px", fontSize: "var(--fs-caption)", whiteSpace: "nowrap", fontWeight: record.fine > 0 ? 600 : 400, color: record.fine > 0 ? C.red : C.textMuted }}>
+                          {fineText(record)}
                         </td>
 
                         {/* View */}
-                        <td style={{ padding: "14px 18px" }}>
+                        <td data-label="View" data-actions className={TIGHT} style={{ padding: "14px 18px" }}>
                           <button
+                            type="button"
                             onClick={() => openReadBookPopup(record)}
-                            title="View Details"
-                            style={{
-                              width: 32,
-                              height: 32,
-                              borderRadius: 9,
-                              border: `1.5px solid ${C.border}`,
-                              background: C.bgDeep,
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              transition: "all 0.2s ease",
-                              color: C.textMuted,
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = "#fff7ed";
-                              e.currentTarget.style.borderColor = "rgba(249,115,22,0.3)";
-                              e.currentTarget.style.color = C.orange;
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = C.bgDeep;
-                              e.currentTarget.style.borderColor = C.border;
-                              e.currentTarget.style.color = C.textMuted;
-                            }}
+                            title="View details"
+                            aria-label={`View details of ${record.book?.title || "this book"}`}
+                            className="btn btn-outline btn-icon btn-sm"
                           >
-                            <Eye size={13} />
+                            <Eye size={14} aria-hidden="true" />
                           </button>
                         </td>
                       </tr>
@@ -524,38 +405,12 @@ const MyBorrowedBooks = () => {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={6} style={{ padding: "60px 0", textAlign: "center" }}>
-                      <div
-                        style={{
-                          width: 52,
-                          height: 52,
-                          background: C.bgDeep,
-                          border: `1.5px solid ${C.border}`,
-                          borderRadius: 14,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          margin: "0 auto 14px",
-                        }}
-                      >
-                        <BookA size={22} color={C.textFaint} />
-                      </div>
-                      <p
-                        style={{
-                          fontSize: 12,
-                          color: C.textMuted,
-                          margin: 0,
-                          fontWeight: 700,
-                          fontFamily: "Georgia, serif",
-                        }}
-                      >
-                        No {filter === "returned" ? "returned" : "active"} books found
-                      </p>
-                      <p style={{ fontSize: 10, color: C.textFaint, margin: "5px 0 0" }}>
-                        {filter === "active"
-                          ? "Browse the catalog to borrow a book"
-                          : "Books you return will appear here"}
-                      </p>
+                    <td colSpan={7}>
+                      <EmptyState
+                        icon={BookA}
+                        title={`No ${filter === "active" ? "active" : "returned"} books`}
+                        description={filter === "active" ? "Books given to you at the library counter are listed here." : "Books you have returned will be listed here."}
+                      />
                     </td>
                   </tr>
                 )}
@@ -572,16 +427,16 @@ const MyBorrowedBooks = () => {
                 background: C.bgDeep,
               }}
             >
-              <p style={{ fontSize: 10, color: C.textMuted, margin: 0, fontWeight: 600 }}>
+              <p style={{ fontSize: "var(--fs-caption)", color: C.textMuted, margin: 0, fontWeight: 400 }}>
                 Showing{" "}
-                <span style={{ color: C.textPrimary, fontWeight: 800 }}>{booksToDisplay.length}</span>{" "}
+                <span style={{ color: C.textPrimary, fontWeight: 600 }}>{booksToDisplay.length}</span>{" "}
                 {filter === "returned" ? "returned" : "active"}{" "}
                 {booksToDisplay.length === 1 ? "book" : "books"}
               </p>
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       {readBookPopup && <ReadBookPopup book={readBook} />}
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BookA, Search, Eye, BookOpen, Plus, X, Library } from "lucide-react";
+import { BookA, Eye, BookOpen, Plus, RefreshCw } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { toggleReadBookPopup, toggleRecordBookPopup, toggleAddBookPopup } from "../store/slices/popUpSlice";
 import toast from "react-hot-toast";
@@ -7,36 +7,40 @@ import { fetchAllBorrows, resetBorrowSlice } from "../store/slices/borrowSlice";
 import { fetchBooks, resetBookSlice } from "../store/slices/bookSlice";
 
 import AddBookPopup from "../popups/AddBookPopup";
-import RecordBookPopup from "../popups/RecordBookPopup";
+import IssueBookPopup from "../popups/IssueBookPopup";
 import ReadBookPopup from "../popups/ReadBookPopup";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 
-const C = {
-  bg: "#faf6f0",
-  bgDeep: "#f5ede0",
-  bgCard: "#ffffff",
-  border: "#e8ddd0",
-  orange: "#f97316",
-  orangeDeep: "#ea580c",
-  textPrimary: "#2d1f0e",
-  textMuted: "#a89070",
-  textFaint: "#c4a882",
-  dark: "#1a1612",
-  green: "#22c55e",
+import PageHeader from "./ui/PageHeader";
+
+import { C } from "../constants/theme";
+import SearchBox from "./ui/SearchBox";
+import Button from "./ui/Button";
+import EmptyState from "./ui/EmptyState";
+import StatChips from "./ui/StatChips";
+import Spinner from "./ui/Spinner";
+// Columns left out beside the side menu on tablets and small laptops, so Status and the buttons
+// stay on screen. The author moves under the title; "View details" shows the rest.
+const HIDDEN_WHEN_NARROW = {
+  "#": "md:max-xl:hidden",
+  Author: "md:max-xl:hidden",
+  Price: "md:max-xl:hidden",
+  Qty: "md:max-xl:hidden",
+  Category: "md:max-lg:hidden",
 };
+const TIGHT = "md:max-lg:px-2.5!"; // less padding on tablets
 
 const BookManagement = () => {
   const dispatch = useDispatch();
 
-  const { loading, error, message, books = [] } = useSelector((state) => state.books || {});
+  const { loading, error, fetchError, message, books = [] } = useSelector((state) => state.books || {});
   const { isAuthenticated, user } = useSelector((state) => state.auth || {});
   const { recordBookPopup, readBookPopup, addBookPopup } = useSelector((state) => state.popup || {});
   const { error: borrowError, message: borrowMessage } = useSelector((state) => state.borrow || {});
 
   const [readBook, setReadBook] = useState({});
-  const [borrowBookId, setBorrowBookId] = useState("");
+  const [issuingBook, setIssuingBook] = useState(null);
   const [searchedKeyword, setSearchedKeyword] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   const isAdmin = user?.role === "admin";
@@ -47,8 +51,8 @@ const BookManagement = () => {
     dispatch(toggleReadBookPopup());
   };
 
-  const openRecordBookPopup = (bookId) => {
-    setBorrowBookId(bookId);
+  const openIssueBookPopup = (book) => {
+    setIssuingBook(book);
     dispatch(toggleRecordBookPopup());
   };
 
@@ -70,46 +74,26 @@ const BookManagement = () => {
       dispatch(resetBookSlice());
       dispatch(resetBorrowSlice());
     }
-  }, [dispatch, message, error, borrowMessage, borrowError, user]);
+  }, [dispatch, message, error, borrowMessage, borrowError, isAdmin]);
 
   const keyword = useDebouncedValue(searchedKeyword);
   const searchedBooks = books.filter((book) =>
-    book.title?.toLowerCase().includes(keyword.toLowerCase())
+    [book.title, book.author].some((value) => value?.toLowerCase().includes(keyword.trim().toLowerCase()))
   );
+  const loadFailed = fetchError && books.length === 0;
 
   const available = books.filter((b) => b.quantity > 0).length;
   const outOfStock = books.filter((b) => b.quantity === 0).length;
 
   return (
     <>
-      <main
-        style={{
-          minHeight: "100vh",
-          background: C.bg,
-          padding: "28px 28px 40px",
-          fontFamily: "system-ui, sans-serif",
-          boxSizing: "border-box",
-        }}
-      >
+      <div className="page min-h-full bg-cream">
         {/* ── Page header ── */}
-        <div
-          style={{
-            marginBottom: 24,
-            opacity: mounted ? 1 : 0,
-            transform: mounted ? "translateY(0)" : "translateY(-10px)",
-            transition: "opacity 0.4s ease, transform 0.4s ease",
-          }}
-        >
-          <p style={{ fontSize: 9, fontWeight: 800, letterSpacing: "0.28em", textTransform: "uppercase", color: C.orange, margin: "0 0 6px" }}>
-            {isAdmin ? "Admin" : "Browse"}
-          </p>
-          <h1 style={{ fontSize: 22, fontWeight: 900, color: C.textPrimary, fontFamily: "Georgia, serif", margin: 0, letterSpacing: "-0.02em" }}>
-            {isAdmin ? "Book Management" : "Library Catalog"}
-          </h1>
-          <p style={{ fontSize: 11, color: C.textMuted, margin: "5px 0 0" }}>
-            {isAdmin ? "Manage and view all available books in the library" : "Browse all books available for borrowing"}
-          </p>
-        </div>
+        <PageHeader
+          eyebrow={isAdmin ? "Admin" : "Student"}
+          title={isAdmin ? "Book Management" : "Library Catalog"}
+          subtitle={isAdmin ? "Manage books and issue them to students" : "See what the library has. To borrow a book, ask at the library counter."}
+        />
 
         {/* ── Stat chips + controls row ── */}
         <div
@@ -127,104 +111,30 @@ const BookManagement = () => {
         >
           {/* Stat chips */}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {[
+            <StatChips items={[
               { label: "Total Books", value: books.length, bg: C.bgCard, border: C.border, color: C.textPrimary },
-              { label: "Available", value: available, bg: "#f0fdf4", border: "#bbf7d0", color: "#15803d" },
+              { label: "Available", value: available, bg: C.successTint, border: C.successLine, color: C.success },
               ...(outOfStock > 0
-                ? [{ label: "Out of Stock", value: outOfStock, bg: "#fef2f2", border: "#fecaca", color: "#dc2626" }]
+                ? [{ label: "Out of Stock", value: outOfStock, bg: C.dangerTint, border: C.dangerLine, color: C.red }]
                 : []),
-            ].map(({ label, value, bg, border, color }) => (
-              <div
-                key={label}
-                style={{
-                  display: "flex", alignItems: "center", gap: 9,
-                  padding: "8px 14px",
-                  background: bg,
-                  border: `1.5px solid ${border}`,
-                  borderRadius: 12,
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
-                }}
-              >
-                <span style={{ fontSize: 16, fontWeight: 900, color, fontFamily: "Georgia, serif", lineHeight: 1 }}>{value}</span>
-                <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", color: C.textMuted }}>{label}</span>
-              </div>
-            ))}
+            ]} />
           </div>
 
           {/* Right controls */}
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-            {/* Search */}
-            <div
-              style={{
-                display: "flex", alignItems: "center", gap: 9,
-                padding: "9px 14px",
-                background: searchFocused ? C.bgCard : C.bgDeep,
-                border: `1.5px solid ${searchFocused ? C.orange : C.border}`,
-                borderRadius: 12,
-                boxShadow: searchFocused ? "0 0 0 3px rgba(249,115,22,0.1)" : "none",
-                transition: "all 0.2s ease",
-                minWidth: 220,
-              }}
-            >
-              <Search size={13} color={searchFocused ? C.orange : C.textFaint} />
-              <input
-                type="text"
-                placeholder="Search by title…"
-                value={searchedKeyword}
-                onChange={(e) => setSearchedKeyword(e.target.value)}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-                style={{
-                  flex: 1,
-                  background: "transparent",
-                  border: "none",
-                  outline: "none",
-                  fontSize: 12,
-                  color: C.textPrimary,
-                  fontFamily: "system-ui, sans-serif",
-                }}
-              />
-              {searchedKeyword && (
-                <button
-                  onClick={() => setSearchedKeyword("")}
-                  style={{ background: "none", border: "none", cursor: "pointer", color: C.textFaint, display: "flex" }}
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
+            <SearchBox
+              value={searchedKeyword}
+              onChange={setSearchedKeyword}
+              placeholder="Title or author…"
+              label="Search books by title or author"
+              className="w-full sm:w-64"
+            />
 
             {/* Add Book button (admin only) */}
             {isAuthenticated && isAdmin && (
-              <button
-                onClick={() => dispatch(toggleAddBookPopup())}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 7,
-                  padding: "9px 18px",
-                  background: C.dark,
-                  color: "#fff",
-                  border: "none",
-                  borderRadius: 12,
-                  fontSize: 11,
-                  fontWeight: 800,
-                  letterSpacing: "0.08em",
-                  cursor: "pointer",
-                  transition: "all 0.2s ease",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                  whiteSpace: "nowrap",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = C.orange;
-                  e.currentTarget.style.boxShadow = "0 4px 14px rgba(249,115,22,0.3)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = C.dark;
-                  e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.15)";
-                }}
-              >
-                <Plus size={13} />
+              <Button onClick={() => dispatch(toggleAddBookPopup())} icon={Plus}>
                 Add New Book
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -234,8 +144,8 @@ const BookManagement = () => {
           style={{
             background: C.bgCard,
             border: `1.5px solid ${C.border}`,
-            borderRadius: 16,
-            boxShadow: "0 2px 16px rgba(0,0,0,0.04)",
+            borderRadius: "var(--radius-lg)",
+            boxShadow: "var(--shadow-soft)",
             overflow: "hidden",
             opacity: mounted ? 1 : 0,
             transform: mounted ? "translateY(0)" : "translateY(16px)",
@@ -243,17 +153,18 @@ const BookManagement = () => {
           }}
         >
           <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <table className="rtable-cards" style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ background: C.bgDeep, borderBottom: `1.5px solid ${C.border}` }}>
                   {["#", "Book", "Author", "Category", "Price", "Qty", "Status", "Actions"].map((h) => (
                     <th
                       key={h}
+                      className={`${HIDDEN_WHEN_NARROW[h] || ""} ${TIGHT}`}
                       style={{
                         padding: "12px 18px", textAlign: "left",
-                        fontSize: 8, fontWeight: 800, letterSpacing: "0.22em",
+                        fontSize: "var(--fs-label)", fontWeight: 600, letterSpacing: "var(--tracking-eyebrow)",
                         textTransform: "uppercase", color: C.textFaint,
-                        fontFamily: "system-ui, sans-serif", whiteSpace: "nowrap",
+                        fontFamily: "var(--font-sans)", whiteSpace: "nowrap",
                       }}
                     >
                       {h}
@@ -262,24 +173,34 @@ const BookManagement = () => {
                 </tr>
               </thead>
               <tbody>
-                {loading ? (
+                {loading && books.length === 0 ? (
                   <tr>
                     <td colSpan={8} style={{ padding: "60px 0", textAlign: "center" }}>
-                      <div style={{ width: 24, height: 24, border: `2px solid ${C.border}`, borderTopColor: C.orange, borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto" }} />
+                      <Spinner className="py-0" />
+                    </td>
+                  </tr>
+                ) : loadFailed ? (
+                  <tr>
+                    <td colSpan={8}>
+                      <div role="alert">
+                        <EmptyState
+                          icon={RefreshCw}
+                          title="The books could not be loaded"
+                          description={fetchError}
+                          action={<Button onClick={() => dispatch(fetchBooks())}>Try again</Button>}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ) : searchedBooks.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ padding: "60px 0", textAlign: "center" }}>
-                      <div style={{ width: 52, height: 52, background: C.bgDeep, border: `1.5px solid ${C.border}`, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px" }}>
-                        <BookA size={22} color={C.textFaint} />
-                      </div>
-                      <p style={{ fontSize: 12, color: C.textMuted, margin: 0, fontWeight: 700, fontFamily: "Georgia, serif" }}>
-                        {keyword ? "No books match your search" : "No books in the catalog"}
-                      </p>
-                      <p style={{ fontSize: 10, color: C.textFaint, margin: "5px 0 0" }}>
-                        {keyword ? "Try a different keyword" : isAdmin ? "Add your first book to get started" : "Check back later"}
-                      </p>
+                    <td colSpan={8}>
+                      <EmptyState
+                        icon={BookA}
+                        title={keyword ? "No books match your search" : "No books in the catalog"}
+                        description={keyword ? "Try a different keyword." : isAdmin ? "Add your first book to get started." : "Check back later."}
+                        action={isAdmin && !keyword ? <Button icon={Plus} onClick={() => dispatch(toggleAddBookPopup())}>Add New Book</Button> : undefined}
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -291,14 +212,14 @@ const BookManagement = () => {
                       onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                     >
                       {/* # */}
-                      <td style={{ padding: "14px 18px", fontSize: 10, color: C.textFaint, fontFamily: "Georgia, serif", fontWeight: 700, width: 40 }}>
+                      <td data-label="#" data-hide-sm className={HIDDEN_WHEN_NARROW["#"]} style={{ padding: "14px 18px", fontSize: "var(--fs-caption)", color: C.textFaint, fontFamily: "var(--font-serif)", fontWeight: 400, width: 40 }}>
                         {index + 1}
                       </td>
 
                       {/* Book */}
-                      <td style={{ padding: "14px 18px" }}>
+                      <td data-label="Book" data-primary className={TIGHT} style={{ padding: "14px 18px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                          <div style={{ width: 36, height: 50, borderRadius: 7, overflow: "hidden", flexShrink: 0, border: `1px solid ${C.border}`, boxShadow: "2px 2px 8px rgba(0,0,0,0.1)" }}>
+                          <div style={{ width: 36, height: 50, borderRadius: 6, overflow: "hidden", flexShrink: 0, border: `1px solid ${C.border}`, boxShadow: "2px 2px 8px rgba(0,0,0,0.1)" }}>
                             {book.coverImage?.url ? (
                               <img
                                 src={book.coverImage.url}
@@ -312,28 +233,31 @@ const BookManagement = () => {
                               </div>
                             )}
                           </div>
-                          <p style={{ fontSize: 12, fontWeight: 700, color: C.textPrimary, margin: 0, fontFamily: "Georgia, serif", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 160 }}>
-                            {book.title}
-                          </p>
+                          <div style={{ minWidth: 0 }}>
+                            <p style={{ fontSize: "var(--fs-small)", fontWeight: 600, color: C.textPrimary, margin: 0, fontFamily: "var(--font-serif)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 160 }}>
+                              {book.title}
+                            </p>
+                            <p className="m-0 mt-0.5 hidden max-w-40 truncate text-xs text-ink-soft md:max-xl:block">{book.author}</p>
+                          </div>
                         </div>
                       </td>
 
                       {/* Author */}
-                      <td style={{ padding: "14px 18px", fontSize: 11, color: C.textMuted, whiteSpace: "nowrap" }}>
+                      <td data-label="Author" className={HIDDEN_WHEN_NARROW.Author} style={{ padding: "14px 18px", fontSize: "var(--fs-caption)", color: C.textMuted, minWidth: 150 }}>
                         {book.author}
                       </td>
 
                       {/* Category */}
-                      <td style={{ padding: "14px 18px" }}>
+                      <td data-label="Category" className={HIDDEN_WHEN_NARROW.Category} style={{ padding: "14px 18px" }}>
                         <span style={{
                           display: "inline-block",
                           padding: "4px 10px",
                           background: C.bgDeep,
                           border: `1px solid ${C.border}`,
-                          borderRadius: 8,
-                          fontSize: 9,
-                          fontWeight: 800,
-                          letterSpacing: "0.1em",
+                          borderRadius: "var(--radius-sm)",
+                          fontSize: "var(--fs-label)",
+                          fontWeight: 600,
+                          letterSpacing: "var(--tracking-label)",
                           textTransform: "uppercase",
                           color: C.textMuted,
                           whiteSpace: "nowrap",
@@ -343,81 +267,66 @@ const BookManagement = () => {
                       </td>
 
                       {/* Price */}
-                      <td style={{ padding: "14px 18px" }}>
-                        <span style={{ fontSize: 12, fontWeight: 800, color: C.textPrimary, fontFamily: "Georgia, serif" }}>
+                      <td data-label="Price" className={HIDDEN_WHEN_NARROW.Price} style={{ padding: "14px 18px" }}>
+                        <span style={{ fontSize: "var(--fs-small)", fontWeight: 600, color: C.textPrimary, fontFamily: "var(--font-serif)" }}>
                           ₹{book.price}
                         </span>
                       </td>
 
                       {/* Qty */}
-                      <td style={{ padding: "14px 18px" }}>
+                      <td data-label="Qty" className={HIDDEN_WHEN_NARROW.Qty} style={{ padding: "14px 18px" }}>
                         <span style={{
-                          fontSize: 13,
-                          fontWeight: 900,
-                          color: book.quantity === 0 ? "#dc2626" : book.quantity <= 3 ? C.orange : C.textPrimary,
-                          fontFamily: "Georgia, serif",
+                          fontSize: "var(--fs-body)",
+                          fontWeight: 500,
+                          color: book.quantity === 0 ? C.dangerBright : book.quantity <= 3 ? C.orange : C.textPrimary,
+                          fontFamily: "var(--font-serif)",
                         }}>
                           {book.quantity}
                         </span>
                       </td>
 
                       {/* Status */}
-                      <td style={{ padding: "14px 18px" }}>
+                      <td data-label="Status" className={TIGHT} style={{ padding: "14px 18px" }}>
                         {book.quantity > 0 ? (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", background: "#f0fdf4", color: "#15803d", border: "1px solid #bbf7d0", borderRadius: 8, fontSize: 9, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", background: C.successTint, color: C.success, border: `1px solid ${C.successLine}`, borderRadius: "var(--radius-sm)", fontSize: "var(--fs-label)", fontWeight: 600, letterSpacing: "var(--tracking-label)", textTransform: "uppercase", whiteSpace: "nowrap" }}>
                             <span style={{ width: 6, height: 6, borderRadius: "50%", background: C.green, display: "inline-block", animation: "pulse 2s infinite" }} />
                             Available
                           </span>
                         ) : (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca", borderRadius: 8, fontSize: 9, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
-                            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#dc2626", display: "inline-block" }} />
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", background: C.dangerTint, color: C.red, border: `1px solid ${C.dangerLine}`, borderRadius: "var(--radius-sm)", fontSize: "var(--fs-label)", fontWeight: 600, letterSpacing: "var(--tracking-label)", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+                            <span style={{ width: 6, height: 6, borderRadius: "50%", background: C.dangerBright, display: "inline-block" }} />
                             Out of Stock
                           </span>
                         )}
                       </td>
 
                       {/* Actions */}
-                      <td style={{ padding: "14px 18px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                      <td data-label="Actions" data-actions className={TIGHT} style={{ padding: "14px 18px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "flex-end" }}>
                           {/* View */}
                           <button
+                            type="button"
                             onClick={() => openReadBookPopup(book._id)}
-                            title="View Details"
-                            style={{
-                              width: 32, height: 32, borderRadius: 9,
-                              border: `1.5px solid ${C.border}`,
-                              background: C.bgDeep,
-                              cursor: "pointer",
-                              display: "flex", alignItems: "center", justifyContent: "center",
-                              transition: "all 0.2s ease",
-                              color: C.textMuted,
-                            }}
-                            onMouseEnter={(e) => { e.currentTarget.style.background = "#fff7ed"; e.currentTarget.style.borderColor = "rgba(249,115,22,0.3)"; e.currentTarget.style.color = C.orange; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.background = C.bgDeep; e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.textMuted; }}
+                            title="View details"
+                            aria-label={`View details of ${book.title}`}
+                            className="btn btn-outline btn-icon btn-sm"
                           >
-                            <Eye size={13} />
+                            <Eye size={14} aria-hidden="true" />
                           </button>
 
-                          {/* Borrow */}
-                          <button
-                            onClick={() => openRecordBookPopup(book._id)}
-                            disabled={book.quantity === 0}
-                            title={book.quantity === 0 ? "Out of stock" : "Borrow Book"}
-                            style={{
-                              width: 32, height: 32, borderRadius: 9,
-                              border: "none",
-                              background: book.quantity === 0 ? C.bgDeep : `linear-gradient(135deg, ${C.orange}, ${C.orangeDeep})`,
-                              cursor: book.quantity === 0 ? "not-allowed" : "pointer",
-                              display: "flex", alignItems: "center", justifyContent: "center",
-                              transition: "all 0.2s ease",
-                              opacity: book.quantity === 0 ? 0.45 : 1,
-                              boxShadow: book.quantity === 0 ? "none" : "0 2px 8px rgba(249,115,22,0.3)",
-                            }}
-                            onMouseEnter={(e) => { if (book.quantity > 0) e.currentTarget.style.boxShadow = "0 4px 14px rgba(249,115,22,0.45)"; }}
-                            onMouseLeave={(e) => { if (book.quantity > 0) e.currentTarget.style.boxShadow = "0 2px 8px rgba(249,115,22,0.3)"; }}
-                          >
-                            <BookOpen size={13} color={book.quantity === 0 ? C.textFaint : "#fff"} />
-                          </button>
+                          {/* Issue to a student (books are handed out at the counter) */}
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => openIssueBookPopup(book)}
+                              disabled={book.quantity === 0}
+                              title={book.quantity === 0 ? "Out of stock" : "Issue to a student"}
+                              aria-label={book.quantity === 0 ? `${book.title} is out of stock` : `Issue ${book.title} to a student`}
+                              className="btn btn-primary btn-icon btn-sm"
+                            >
+                              <BookOpen size={14} aria-hidden="true" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -430,25 +339,22 @@ const BookManagement = () => {
           {/* Footer */}
           {searchedBooks.length > 0 && (
             <div style={{ padding: "10px 18px", borderTop: `1px solid ${C.border}`, background: C.bgDeep, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <p style={{ fontSize: 10, color: C.textMuted, margin: 0, fontWeight: 600 }}>
-                Showing <span style={{ color: C.textPrimary, fontWeight: 800 }}>{searchedBooks.length}</span> of{" "}
-                <span style={{ color: C.textPrimary, fontWeight: 800 }}>{books.length}</span> books
+              <p style={{ fontSize: "var(--fs-caption)", color: C.textMuted, margin: 0, fontWeight: 400 }}>
+                Showing <span style={{ color: C.textPrimary, fontWeight: 600 }}>{searchedBooks.length}</span> of{" "}
+                <span style={{ color: C.textPrimary, fontWeight: 600 }}>{books.length}</span> books
               </p>
               {searchedKeyword && (
-                <button
-                  onClick={() => setSearchedKeyword("")}
-                  style={{ fontSize: 10, color: C.orange, background: "none", border: "none", cursor: "pointer", fontWeight: 700, fontFamily: "system-ui" }}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setSearchedKeyword("")}>
                   Clear search
-                </button>
+                </Button>
               )}
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       {addBookPopup && <AddBookPopup />}
-      {recordBookPopup && <RecordBookPopup bookId={borrowBookId} />}
+      {recordBookPopup && issuingBook && <IssueBookPopup book={issuingBook} />}
       {readBookPopup && <ReadBookPopup book={readBook} />}
 
       <style>{`

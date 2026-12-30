@@ -1,6 +1,6 @@
 import { API_BASE } from "../../config.js";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../api/http.js";
 
 const URL = `${API_BASE}/categories`;
 const errorMessage = (error, fallback) => error.response?.data?.message || fallback;

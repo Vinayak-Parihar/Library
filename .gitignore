@@ -7,3 +7,6 @@ tmp/
 node_modules/
 .env
 config/config.env
+# Browser test output
+test-results
+playwright-report

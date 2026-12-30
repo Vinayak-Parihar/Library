@@ -6,6 +6,7 @@ import { User } from "../models/index.js";
 import { parseId } from "../utils/parseId.js";
 import { validateStudent } from "../utils/studentFields.js";
 import { canSendLinkEmails } from "../utils/sendEmail.js";
+import { emailFailureReason } from "../utils/emailFailure.js";
 import { createStudentAccount, findConflict, updateStudentProfile } from "../services/studentAccounts.js";
 import { dailyLimit, pendingStudent, sendSetupEmail } from "../services/inviteQueue.js";
 
@@ -102,7 +103,8 @@ export const resendInvite = catchAsyncErrors(async (req, res, next) => {
   try {
     await sendSetupEmail(student);
   } catch (error) {
-    return next(new ErrorHandler(`The email could not be sent: ${error.message}`, 502));
+    console.error(`❌ Setup email for user ${student.id} failed:`, error.message);
+    return next(new ErrorHandler(`${emailFailureReason(error)}. Please try again later.`, 502));
   }
   res.status(200).json({ success: true, message: "Setup link sent", user: student.adminJSON() });
 });

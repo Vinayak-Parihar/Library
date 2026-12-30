@@ -3,7 +3,8 @@ import catchAsyncErrors from "../middlewares/catchAsyncErrors.js";
 import ErrorHandler from "../middlewares/errorMiddleware.js";
 import { User, Borrow } from "../models/index.js";
 import bcrypt from "bcryptjs";
-import { v2 as cloudinary } from "cloudinary";
+import { imageUploadReady, uploadImage } from "../utils/imageUpload.js";
+import { publicEmailError } from "../utils/emailFailure.js";
 import { canSendLinkEmails } from "../utils/sendEmail.js";
 import { dailyLimit, sentInLastDay } from "../services/inviteQueue.js";
 
@@ -29,7 +30,7 @@ export const getUsers = catchAsyncErrors(async (req, res, next) => {
       ...user.toJSON(),
       inviteQueuedAt: user.inviteQueuedAt,
       inviteSentAt: user.inviteSentAt,
-      inviteError: user.inviteError,
+      inviteError: publicEmailError(user.inviteError),
       activeBorrows: countByUser.get(user.id) || 0,
     })),
     invites: { queued, sentToday, dailyLimit: dailyLimit(), emailReady: canSendLinkEmails() },
@@ -40,13 +41,6 @@ export const getAllUsers = catchAsyncErrors(async (req, res, next) => {
   const users = await User.findAll({ where: { accountVerified: true } });
   res.status(200).json({ success: true, count: users.length, users });
 });
-
-const cloudinaryConfigured = () =>
-  Boolean(
-    process.env.CLOUDINARY_CLIENT_NAME &&
-      process.env.CLOUDINARY_CLIENT_API &&
-      process.env.CLOUDINARY_CLIENT_SECRET
-  );
 
 // Admin adds another admin. The photo is optional (it needs Cloudinary), and
 // the creating admin stays logged in as themselves (no sendToken here).
@@ -76,16 +70,9 @@ export const registerNewAdmin = catchAsyncErrors(async (req, res, next) => {
 
   let photo = null;
   let photoSkipped = false;
-  if (avatar && cloudinaryConfigured()) {
-    try {
-      const uploaded = await cloudinary.uploader.upload(avatar.tempFilePath, {
-        folder: "SHELF_SYNC_ADMINS",
-        resource_type: "auto",
-      });
-      photo = { avatarUrl: uploaded.secure_url, avatarPublicId: uploaded.public_id };
-    } catch (error) {
-      return next(new ErrorHandler(`Photo upload failed: ${error.message}`, 500));
-    }
+  if (avatar && imageUploadReady()) {
+    const uploaded = await uploadImage(avatar, { folder: "SHELF_SYNC_ADMINS" });
+    photo = { avatarUrl: uploaded.secure_url, avatarPublicId: uploaded.public_id };
   } else if (avatar) {
     photoSkipped = true;
   }

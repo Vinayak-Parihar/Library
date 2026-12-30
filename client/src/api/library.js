@@ -1,7 +1,7 @@
-import axios from "axios";
+import { createApi } from "./http.js";
 import { API_BASE } from "../config.js";
 
-const api = axios.create({ baseURL: `${API_BASE}/library`, withCredentials: true });
+const api = createApi({ baseURL: `${API_BASE}/library` });
 
 export const errorMessage = (error, fallback = "Something went wrong") =>
   error.response?.data?.message || fallback;

@@ -55,3 +55,5 @@ export const forgotPasswordLimits = [
 ];
 // Setting or resetting a password with a link
 export const passwordLinkLimit = rateLimit({ windowMs: 15 * MINUTES, max: 50, onlyFailures: true });
+// AI requests cost money and the free quota is shared, so each person gets a few at a time
+export const aiLimit = rateLimit({ windowMs: 10 * MINUTES, max: 10, key: (req) => req.user.id });

@@ -1,7 +1,7 @@
-import axios from "axios";
+import { createApi } from "./http.js";
 import { API_BASE } from "../config.js";
 
-const api = axios.create({ baseURL: `${API_BASE}/suggestions`, withCredentials: true });
+const api = createApi({ baseURL: `${API_BASE}/suggestions` });
 
 export const SUGGESTION_TYPES = { feature: "New feature", change: "Change or update", problem: "Problem", other: "Other" };
 

@@ -11,41 +11,19 @@ import {
   getAllBorrows,
 } from "../controllers/borrowController.js";
 
-
 const router = express.Router();
 
-/*
-================================
-USER ROUTES
-================================
-*/
+// Books are issued and taken back at the library counter, so only an admin records them
+router.post("/borrow", isAuthenticated, isAuthorized("admin"), borrowBook);
+router.put("/return/:borrowId", isAuthenticated, isAuthorized("admin"), returnBook);
 
-// 📚 Borrow a book
-router.post("/borrow", isAuthenticated, borrowBook);
-
-// 🔄 Return a book
-router.put("/return/:borrowId", isAuthenticated, returnBook);
-
-// 📖 Active borrowed books
+// The signed-in person's own records
 router.get("/my-borrows", isAuthenticated, getBorrowedBooks);
-
-// 📜 Borrow history
 router.get("/borrow-history", isAuthenticated, getBorrowHistory);
 
-
-/*
-================================
-ADMIN ROUTES
-================================
-*/
-
-// ⏰ Overdue books
+// Admin lists
 router.get("/overdue", isAuthenticated, isAuthorized("admin"), getOverdueBooks);
-
-// 📊 Stats
 router.get("/stats", isAuthenticated, isAuthorized("admin"), getBorrowStats);
-
-
 router.get("/all", isAuthenticated, isAuthorized("admin"), getAllBorrows);
 
 export default router;

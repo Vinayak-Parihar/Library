@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, Menu, X, Phone, MapPin, Globe, DoorOpen, DoorClosed, ScanLine, LogIn, LogOut,
@@ -8,6 +8,8 @@ import {
 import { fetchPublicStatus, hoursText, formatDate, groupHours, dayRange, to12h } from "../api/library";
 import Brand, { CollegeLogo } from "../components/Brand";
 import HoursRow from "../components/HoursRow";
+import ShinyText from "../components/reactbits/ShinyText";
+import SpotlightCard from "../components/reactbits/SpotlightCard";
 import { COLLEGE_NAME } from "../constants/college";
 
 // Facts below come from the college website (library page, collection table as on 25 Nov 2023).
@@ -68,13 +70,9 @@ const FAQS = [
   { q: "I lost my ID card or a book. What now?", a: "Tell the library staff at the counter. A duplicate ID card costs ₹50, and a lost book is charged at 1.5 times its price." },
 ];
 
-// Footer social links. Only GitHub has an address so far; add the others when known.
-const SOCIAL_ICONS = [
-  { label: "Facebook", path: "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" },
-  { label: "Instagram", d: "M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z M17.5 6.5h.01 M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5z" },
-  { label: "LinkedIn", d: "M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z M2 9h4v12H2z M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" },
-  { label: "Twitter", path: "M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z" },
-  { label: "YouTube", path: "M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46a2.78 2.78 0 0 0-1.95 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.41 19.6C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58zM9.75 15.02V8.98L15.5 12l-5.75 3.02z" },
+// Footer social links. Only icons with a real address are listed: add the college's
+// Facebook, Instagram, LinkedIn, X or YouTube here once their addresses are known.
+const SOCIAL_LINKS = [
   {
     label: "GitHub",
     href: "https://github.com/Vinayak-Parihar",
@@ -82,25 +80,26 @@ const SOCIAL_ICONS = [
   },
 ];
 
-const SocialIcon = ({ label, href, path, d }) => (
+const SocialIcon = ({ label, href, path }) => (
   <a
-    href={href || "#"}
-    aria-label={label}
+    href={href}
+    aria-label={`${label} (opens in a new tab)`}
     title={label}
-    {...(href ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-    className="w-8 h-8 rounded-full bg-white/5 hover:bg-orange-500 flex items-center justify-center transition-all duration-200 group"
+    target="_blank"
+    rel="noopener noreferrer"
+    className="hit-44 group flex h-8 w-8 items-center justify-center rounded-full bg-white/5 transition-colors duration-200 hover:bg-orange-500"
   >
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="w-3.5 h-3.5 text-gray-500 group-hover:text-white"
+      className="h-3.5 w-3.5 text-gray-400 group-hover:text-white"
     >
-      {path && <path d={path} />}
-      {d && d.split(" M").map((seg, i) => <path key={i} d={i === 0 ? seg : "M" + seg} />)}
+      <path d={path} />
     </svg>
   </a>
 );
@@ -116,37 +115,37 @@ const NAV = [
 // Live open/closed card, fed by the public /api/library/status endpoint
 const HoursCard = ({ data, compact = false }) => {
   if (!data) {
-    return <div className="h-64 rounded-3xl bg-white/60 border border-[#e8ddd0] animate-pulse" />;
+    return <div className="h-64 rounded-3xl bg-white/60 border border-line animate-pulse" />;
   }
   const { status, holidays } = data;
   return (
-    <div className="rounded-3xl bg-white border border-[#e8ddd0] shadow-xl shadow-orange-900/5 p-7">
+    <div className="rounded-3xl bg-white border border-line shadow-xl shadow-orange-900/5 p-7">
       <div className="flex items-center justify-between mb-5">
-        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold ${status.open ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-600 border border-red-200"}`}>
+        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[12px] font-semibold ${status.open ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-700 border border-red-200"}`}>
           {status.open ? <DoorOpen className="w-3.5 h-3.5" /> : <DoorClosed className="w-3.5 h-3.5" />}
           {status.open ? "Open now" : "Closed now"}
         </div>
-        <Clock className="w-5 h-5 text-[#c4a882]" />
+        <Clock className="w-5 h-5 text-ink-soft" />
       </div>
-      <p className="text-[12px] text-[#a89070] mb-1">Today</p>
-      <p className="text-[22px] text-[#2d1f0e] font-serif mb-5">
+      <p className="text-[13px] text-ink-soft mb-1">Today</p>
+      <p className="text-[22px] text-ink font-serif mb-5">
         {status.holiday ? `Holiday: ${status.holiday.reason}` : status.closedEarly ? `Closed early, at ${to12h(status.closedEarly)}` : status.hours ? hoursText(status.hours) : "Closed"}
       </p>
-      <ul className="space-y-1.5 text-[13px]">
+      <ul className="space-y-1.5 text-[14px]">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => (
           <HoursRow key={d} day={d} hours={status.schedule[d]} weight="font-medium" />
         ))}
       </ul>
       {!compact && holidays.length > 0 && (
-        <div className="mt-5 pt-4 border-t border-[#f0e6d8]">
-          <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] font-bold text-[#a89070] mb-2">
+        <div className="mt-5 pt-4 border-t border-line-soft">
+          <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-soft mb-2">
             <CalendarOff className="w-3 h-3" /> Upcoming holidays
           </p>
-          <ul className="space-y-1 text-[12px]">
+          <ul className="space-y-1 text-[13px]">
             {holidays.map((h) => (
               <li key={h.id} className="flex justify-between gap-3">
-                <span className="text-[#2d1f0e]">{formatDate(h.date)}</span>
-                <span className="text-[#a89070] text-right">{h.reason}</span>
+                <span className="text-ink">{formatDate(h.date)}</span>
+                <span className="text-ink-soft text-right">{h.reason}</span>
               </li>
             ))}
           </ul>
@@ -160,10 +159,10 @@ const SectionTitle = ({ eyebrow, title, desc }) => (
   <div className="max-w-2xl mb-12">
     <div className="flex items-center gap-3 mb-4">
       <div className="w-8 h-px bg-orange-500" />
-      <span className="text-[10px] uppercase tracking-[0.3em] text-orange-600 font-bold">{eyebrow}</span>
+      <span className="text-[11px] uppercase tracking-[0.14em] text-orange-700 font-semibold">{eyebrow}</span>
     </div>
-    <h2 className="text-[32px] md:text-[38px] font-serif text-[#2d1f0e] leading-tight">{title}</h2>
-    {desc && <p className="text-[15px] text-[#7a6650] mt-3 leading-relaxed">{desc}</p>}
+    <h2 className="text-[length:var(--fs-section)] font-serif text-ink leading-tight">{title}</h2>
+    {desc && <p className="text-[15px] text-ink-soft mt-3 leading-relaxed">{desc}</p>}
   </div>
 );
 
@@ -171,6 +170,18 @@ const LandingPage = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
   const [hours, setHours] = useState(null);
+  const menuButton = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     fetchPublicStatus()
@@ -179,66 +190,86 @@ const LandingPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#faf6f0] text-[#2d1f0e]" style={{ fontFamily: "system-ui, sans-serif" }}>
+    <div className="min-h-screen bg-cream text-ink" style={{ fontFamily: "var(--font-sans)" }}>
       {/* ── TOP BAR ── */}
-      <div className="bg-[#1a1612] text-[11px] text-gray-400 px-6 md:px-10 py-2">
+      <aside aria-label="College details" className="bg-dark text-[12px] text-gray-400 px-6 md:px-10 py-2">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
           <span>{COLLEGE.trust} · {COLLEGE.affiliation} · {COLLEGE.naac}</span>
           <a href="tel:02532628273" className="inline-flex items-center gap-1.5 hover:text-white"><Phone className="w-3 h-3" /> {COLLEGE.phone}</a>
         </div>
-      </div>
+      </aside>
 
       {/* ── NAVBAR ── */}
-      <header className="sticky top-0 z-50 bg-[#faf6f0]/90 backdrop-blur border-b border-[#e8ddd0]">
+      <header className="sticky top-0 z-50 bg-cream/90 backdrop-blur border-b border-line">
         <div className="max-w-6xl mx-auto px-6 md:px-10 h-[72px] flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-2.5">
             <CollegeLogo size={46} />
             <div className="leading-tight max-w-[230px] sm:max-w-[320px] lg:max-w-[260px] xl:max-w-[320px]">
-              <p className="font-serif text-[12px] sm:text-[14px] font-bold">{COLLEGE.name}</p>
-              <p className="text-[9px] uppercase tracking-[0.2em] text-[#a89070] mt-0.5">Library · Panchavati, Nashik</p>
+              <p className="font-serif text-[13px] sm:text-[14px] font-semibold">{COLLEGE.name}</p>
+              <p className="text-[11px] uppercase tracking-[0.14em] text-ink-soft mt-0.5">Library · Panchavati, Nashik</p>
             </div>
           </a>
-          <nav className="hidden lg:flex items-center gap-6">
+          <nav aria-label="Sections" className="hidden lg:flex items-center gap-6">
             {NAV.map(([label, href]) => (
-              <a key={href} href={href} className="text-[13px] text-[#7a6650] hover:text-orange-600 transition-colors">{label}</a>
+              <a key={href} href={href} className="text-[14px] text-ink-soft hover:text-orange-700 transition-colors">{label}</a>
             ))}
           </nav>
           <div className="hidden lg:flex items-center gap-2 shrink-0">
-            <Link to="/login" className="text-[12px] font-semibold text-[#2d1f0e] px-4 py-2 rounded-full hover:bg-[#f0e6d8]">Sign in</Link>
+            <Link to="/login" className="btn btn-outline">Sign in</Link>
           </div>
-          <button className="lg:hidden p-2" onClick={() => setMenuOpen((o) => !o)} aria-label="Menu">
-            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          <button
+            ref={menuButton}
+            type="button"
+            className="btn btn-ghost btn-icon shrink-0 lg:hidden"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls="landing-menu"
+          >
+            {menuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
           </button>
         </div>
         {menuOpen && (
-          <div className="lg:hidden border-t border-[#e8ddd0] px-6 py-4 space-y-3 bg-[#faf6f0]">
+          <nav id="landing-menu" aria-label="Sections" className="lg:hidden border-t border-line px-6 py-4 bg-cream">
             {NAV.map(([label, href]) => (
-              <a key={href} href={href} onClick={() => setMenuOpen(false)} className="block text-[14px] text-[#7a6650]">{label}</a>
+              <a key={href} href={href} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center text-[14px] text-ink-soft">{label}</a>
             ))}
             <div className="flex gap-2 pt-2">
-              <Link to="/login" className="flex-1 text-center text-[13px] font-semibold border border-[#e8ddd0] rounded-full py-2.5">Sign in</Link>
+              <Link to="/login" className="btn btn-outline btn-block">Sign in</Link>
             </div>
-          </div>
+          </nav>
         )}
       </header>
 
+      <main>
       {/* ── HERO ── */}
       <section id="top" className="relative overflow-hidden px-6 md:px-10">
         <div className="absolute -top-24 -right-24 w-[420px] h-[420px] rounded-full bg-orange-400 opacity-[0.12] blur-[110px] pointer-events-none" />
         <div className="max-w-6xl mx-auto grid lg:grid-cols-[1.25fr_1fr] gap-12 items-center py-16 md:py-24">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.25em] text-orange-600 font-bold mb-4">{COLLEGE.trust}</p>
-            <h1 className="text-[32px] md:text-[44px] font-serif leading-[1.12] mb-5">
+            {/* The shine is darker than the text, so the words stay readable while it passes.
+                Windows high contrast mode needs the plain text colour back. */}
+            <p className="text-[11px] uppercase tracking-[0.14em] font-semibold mb-4">
+              <ShinyText
+                text={COLLEGE.trust}
+                color="#c2410c"
+                shineColor="#431407"
+                speed={2}
+                delay={3}
+                className="forced-colors:[-webkit-text-fill-color:currentColor]"
+              />
+            </p>
+            <h1 className="text-[length:var(--fs-display)] font-serif leading-[1.12] mb-5">
               The library of<br />
-              <span className="italic text-orange-600">{COLLEGE.name}</span>
+              <span className="italic text-orange-700">{COLLEGE.name}</span>
             </h1>
-            <p className="text-[15px] text-[#7a6650] leading-relaxed max-w-lg mb-8">
+            <p className="text-[15px] text-ink-soft leading-relaxed max-w-lg mb-8">
               Search the catalogue, keep track of the books you borrow,
               and check in with a quick QR scan at the library door.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link to="/login" className="group inline-flex items-center gap-2 bg-[#1a1612] hover:bg-black text-white text-[12px] uppercase tracking-[0.18em] font-bold px-7 py-4 rounded-full">
-                Sign in <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              <Link to="/login" className="group btn btn-primary btn-lg">
+                Sign in <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -249,15 +280,15 @@ const LandingPage = () => {
 
         {/* Collection stats */}
         <div className="max-w-6xl mx-auto pb-14">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-[#e8ddd0] rounded-2xl overflow-hidden border border-[#e8ddd0]">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-line rounded-2xl overflow-hidden border border-line">
             {STATS.map((s) => (
-              <div key={s.label} className="bg-white px-6 py-5">
-                <p className="text-[28px] font-serif text-[#2d1f0e]">{s.value}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#a89070] font-bold">{s.label}</p>
+              <div key={s.label} className="bg-white px-4 py-5 text-center md:px-5 md:text-left max-md:last:col-span-2">
+                <p className="text-[28px] font-serif text-ink">{s.value}</p>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-ink-soft font-semibold">{s.label}</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-[#c4a882] mt-2">Collection figures as on 25 November 2023. Plus DELNET e-resources.</p>
+          <p className="text-[12px] text-ink-soft mt-2">Collection figures as on 25 November 2023. Plus DELNET e-resources.</p>
         </div>
       </section>
 
@@ -273,13 +304,28 @@ const LandingPage = () => {
             {SERVICES.map(({ icon, title, desc }) => {
               const Icon = icon;
               return (
-              <div key={title} className="rounded-2xl border border-[#f0e6d8] bg-[#fdfbf7] p-5 hover:border-orange-200 hover:shadow-md transition-all">
+              // The light is kept faint so the grey text on it stays easy to read
+              <SpotlightCard
+                key={title}
+                theme="light"
+                className="!rounded-2xl !p-5"
+                style={{
+                  "--spotlight-card-surface": "#fdfbf7",
+                  "--spotlight-card-border": "var(--color-line-soft)",
+                  "--spotlight-card-shadow": "none",
+                }}
+                spotlightColor="#f97316"
+                intensity={0.4}
+                borderGlow={1}
+                proximity={0}
+                flare={false}
+              >
                 <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center mb-4">
-                  <Icon className="w-5 h-5 text-orange-500" />
+                  <Icon className="w-5 h-5 text-orange-700" />
                 </div>
-                <h3 className="font-serif text-[17px] mb-1.5">{title}</h3>
-                <p className="text-[13px] text-[#7a6650] leading-relaxed">{desc}</p>
-              </div>
+                <h3 className="font-serif text-[length:var(--fs-h3)] mb-1.5">{title}</h3>
+                <p className="text-[14px] text-ink-soft leading-relaxed">{desc}</p>
+              </SpotlightCard>
               );
             })}
           </div>
@@ -288,7 +334,7 @@ const LandingPage = () => {
               const Icon = icon;
               return (
               <div key={text} className="flex items-start gap-3">
-                <Icon className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" />
+                <Icon className="w-4 h-4 text-orange-700 mt-0.5 shrink-0" />
                 <span className="text-[14px] text-[#5c4a36]">{text}</span>
               </div>
               );
@@ -298,15 +344,15 @@ const LandingPage = () => {
       </section>
 
       {/* ── QR CHECK-IN ── */}
-      <section id="check-in" className="scroll-mt-16 py-20 px-6 md:px-10 bg-[#1a1612] text-white relative overflow-hidden">
+      <section id="check-in" className="scroll-mt-16 py-20 px-6 md:px-10 bg-dark text-white relative overflow-hidden">
         <div className="absolute bottom-[-120px] left-[-80px] w-[420px] h-[420px] rounded-full bg-orange-600 opacity-[0.15] blur-[120px] pointer-events-none" />
         <div className="max-w-6xl mx-auto relative">
           <div className="max-w-2xl mb-12">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-8 h-px bg-orange-500" />
-              <span className="text-[10px] uppercase tracking-[0.3em] text-orange-400 font-bold">QR check-in</span>
+              <span className="text-[11px] uppercase tracking-[0.14em] text-orange-400 font-semibold">QR check-in</span>
             </div>
-            <h2 className="text-[32px] md:text-[38px] font-serif leading-tight">Scan in, scan out</h2>
+            <h2 className="text-[length:var(--fs-section)] font-serif leading-tight">Scan in, scan out</h2>
             <p className="text-[15px] text-gray-400 mt-3 leading-relaxed">Your library visits are recorded with the QR code on the library door. No register, no queue.</p>
           </div>
           <div className="grid md:grid-cols-3 gap-5">
@@ -320,10 +366,10 @@ const LandingPage = () => {
               <div key={step} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
                 <div className="flex items-center justify-between mb-5">
                   <div className="w-11 h-11 rounded-xl bg-orange-500 flex items-center justify-center"><Icon className="w-5 h-5" /></div>
-                  <span className="font-serif text-[28px] text-white/15">{step}</span>
+                  <span className="font-serif text-[28px] text-white/40">{step}</span>
                 </div>
-                <h3 className="font-serif text-[19px] mb-2">{title}</h3>
-                <p className="text-[13px] text-gray-400 leading-relaxed">{desc}</p>
+                <h3 className="font-serif text-[length:var(--fs-h3)] mb-2">{title}</h3>
+                <p className="text-[14px] text-gray-400 leading-relaxed">{desc}</p>
               </div>
               );
             })}
@@ -332,14 +378,14 @@ const LandingPage = () => {
       </section>
 
       {/* ── RULES + FAQ ── */}
-      <section id="rules" className="scroll-mt-16 py-20 px-6 md:px-10 bg-[#faf6f0]">
+      <section id="rules" className="scroll-mt-16 py-20 px-6 md:px-10 bg-cream">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-12">
           <div>
             <SectionTitle eyebrow="Library rules" title="Borrowing and fines" />
             <ol className="space-y-3 -mt-4">
               {RULES.map((r, i) => (
-                <li key={r} className="flex gap-4 rounded-xl bg-white border border-[#f0e6d8] px-5 py-4">
-                  <span className="font-serif text-orange-500 text-[15px] w-5 shrink-0">{i + 1}</span>
+                <li key={r} className="flex gap-4 rounded-xl bg-white border border-line-soft px-5 py-4">
+                  <span className="font-serif text-orange-700 text-[15px] w-5 shrink-0">{i + 1}</span>
                   <span className="text-[14px] text-[#5c4a36]">{r}</span>
                 </li>
               ))}
@@ -349,22 +395,26 @@ const LandingPage = () => {
             <SectionTitle eyebrow="Questions" title="Good to know" />
             <div className="space-y-3 -mt-4">
               {FAQS.map((f, i) => (
-                <div key={f.q} className="rounded-xl bg-white border border-[#f0e6d8] overflow-hidden">
+                <div key={f.q} className="rounded-xl bg-white border border-line-soft overflow-hidden">
                   <button
                     onClick={() => setOpenFaq(openFaq === i ? null : i)}
                     className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
+                    type="button"
                     aria-expanded={openFaq === i}
+                    aria-controls={openFaq === i ? `faq-${i}` : undefined}
                   >
-                    <span className="text-[14px] font-semibold text-[#2d1f0e]">{f.q}</span>
-                    <ChevronDown className={`w-4 h-4 text-[#a89070] shrink-0 transition-transform ${openFaq === i ? "rotate-180" : ""}`} />
+                    <span className="text-[14px] font-medium text-ink">{f.q}</span>
+                    <ChevronDown className={`w-4 h-4 text-ink-soft shrink-0 transition-transform ${openFaq === i ? "rotate-180" : ""}`} />
                   </button>
-                  {openFaq === i && <p className="px-5 pb-4 text-[13px] text-[#7a6650] leading-relaxed">{f.a}</p>}
+                  {openFaq === i && <p id={`faq-${i}`} className="px-5 pb-4 text-[14px] text-ink-soft leading-relaxed">{f.a}</p>}
                 </div>
               ))}
             </div>
           </div>
         </div>
       </section>
+
+      </main>
 
       {/* ── CONTACT / FOOTER ── */}
       <footer id="contact" className="scroll-mt-16 bg-[#0d0d0d] text-gray-400">
@@ -373,26 +423,26 @@ const LandingPage = () => {
             <div className="mb-4 font-serif">
               <Brand dark />
             </div>
-            <p className="text-[13px] leading-relaxed">
+            <p className="text-[14px] leading-relaxed">
               {COLLEGE.trust}<br />{COLLEGE.affiliation}
             </p>
             <div className="flex flex-wrap gap-3 mt-6">
-              {SOCIAL_ICONS.map((icon) => <SocialIcon key={icon.label} {...icon} />)}
+              {SOCIAL_LINKS.map((icon) => <SocialIcon key={icon.label} {...icon} />)}
             </div>
           </div>
           <div>
-            <h4 className="text-[10px] uppercase tracking-[0.25em] font-bold text-gray-500 mb-5">Contact</h4>
-            <ul className="space-y-4 text-[13px]">
-              <li className="flex items-start gap-3"><UserRound className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /><span>Librarian: {COLLEGE.librarian}</span></li>
-              <li className="flex items-start gap-3"><Phone className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /><a href="tel:02532628273" className="hover:text-white">College office: {COLLEGE.phone}</a></li>
-              <li className="flex items-start gap-3"><MapPin className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /><span>{COLLEGE.address}</span></li>
-              <li className="flex items-start gap-3"><Globe className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /><a href={COLLEGE.website} target="_blank" rel="noopener noreferrer" className="hover:text-white">College website</a></li>
+            <h3 className="text-[11px] uppercase tracking-[0.14em] font-semibold text-gray-400 mb-5">Contact</h3>
+            <ul className="space-y-4 text-[14px]">
+              <li className="flex items-start gap-3"><UserRound className="w-4 h-4 text-orange-700 mt-0.5 shrink-0" /><span>Librarian: {COLLEGE.librarian}</span></li>
+              <li className="flex items-start gap-3"><Phone className="w-4 h-4 text-orange-700 mt-0.5 shrink-0" /><a href="tel:02532628273" className="hover:text-white">College office: {COLLEGE.phone}</a></li>
+              <li className="flex items-start gap-3"><MapPin className="w-4 h-4 text-orange-700 mt-0.5 shrink-0" /><span>{COLLEGE.address}</span></li>
+              <li className="flex items-start gap-3"><Globe className="w-4 h-4 text-orange-700 mt-0.5 shrink-0" /><a href={COLLEGE.website} target="_blank" rel="noopener noreferrer" className="hover:text-white">College website</a></li>
             </ul>
           </div>
           <div>
-            <h4 className="text-[10px] uppercase tracking-[0.25em] font-bold text-gray-500 mb-5">Library hours</h4>
+            <h3 className="text-[11px] uppercase tracking-[0.14em] font-semibold text-gray-400 mb-5">Library hours</h3>
             {hours ? (
-              <ul className="space-y-2 text-[13px]">
+              <ul className="space-y-2 text-[14px]">
                 {groupHours(hours.status.schedule).map((group) => (
                   <li key={group.from} className="flex justify-between gap-3">
                     <span>{dayRange(group)}</span>
@@ -402,15 +452,15 @@ const LandingPage = () => {
                 <li className="flex justify-between"><span>Holidays</span><span className="text-red-400">Closed</span></li>
               </ul>
             ) : (
-              <p className="text-[13px]">Closed on holidays.</p>
+              <p className="text-[14px]">Closed on holidays.</p>
             )}
             <div className="flex gap-2 mt-6">
-              <Link to="/login" className="flex-1 text-center text-[12px] font-semibold border border-white/15 hover:border-white/40 text-white rounded-full py-2.5">Sign in</Link>
+              <Link to="/login" className="btn btn-on-dark btn-block">Sign in</Link>
             </div>
           </div>
         </div>
         <div className="border-t border-white/[0.06] px-6 md:px-10 py-5">
-          <p className="max-w-6xl mx-auto text-[11px] text-gray-600 uppercase tracking-widest">© {new Date().getFullYear()} {COLLEGE.name}</p>
+          <p className="max-w-6xl mx-auto text-[11px] text-gray-400 uppercase tracking-[0.1em]">© {new Date().getFullYear()} {COLLEGE.name}</p>
         </div>
       </footer>
     </div>

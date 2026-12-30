@@ -1,9 +1,10 @@
 // Camera scan of the door QR code, then the result. Used by the popup and the /scan page
-import React, { useCallback, useEffect, useState } from "react";
+import React, { lazy, useCallback, useEffect, useState } from "react";
 import { LogIn, LogOut, XCircle } from "lucide-react";
-import QrScanner from "./QrScanner";
+import LoadBoundary from "./LoadBoundary";
 import { LIBRARY_SCANNED, errorMessage, formatTime, scanLibrary, tokenFromQr } from "../api/library";
 
+import Button from "./ui/Button";
 // The tick draws itself inside a ring that ripples outwards; the words then rise into place
 const ANIMATION = `
   @keyframes scan-pop { 0% { transform: scale(0.4); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
@@ -21,7 +22,9 @@ const ANIMATION = `
   }
 `;
 
-const BUTTON = "h-10 px-6 rounded-xl text-xs font-extrabold uppercase tracking-widest";
+// The camera and QR reading code is only needed once someone scans
+const QrScanner = lazy(() => import("./QrScanner"));
+
 
 const Success = ({ entered, time, onDone }) => {
   const Icon = entered ? LogIn : LogOut;
@@ -37,16 +40,16 @@ const Success = ({ entered, time, onDone }) => {
         </span>
       </div>
       <div className="scan-rise flex flex-col items-center">
-        <p className="m-0 text-xl font-black text-[#2d1f0e]" style={{ fontFamily: "Georgia, serif" }}>
+        <p className="m-0 text-xl font-bold text-ink" style={{ fontFamily: "var(--font-serif)" }}>
           {entered ? "You are in the library" : "You have left the library"}
         </p>
-        <p className="mt-2 mb-5 flex items-center gap-2 text-sm text-[#a89070]">
+        <p className="mt-2 mb-5 flex items-center gap-2 text-sm text-ink-soft">
           <Icon className="w-4 h-4" />
           {entered ? "Checked in" : "Checked out"} at {formatTime(time)}
         </p>
-        <button type="button" autoFocus onClick={onDone} className={`${BUTTON} bg-green-600 text-white hover:bg-green-700`}>
+        <Button autoFocus onClick={onDone}>
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -94,16 +97,20 @@ const ScanFlow = ({ onDone, restartOnReturn = false, titleClass = "text-center" 
 
   return (
     <>
-      <p className={`m-0 mb-3 min-h-5 text-sm font-extrabold text-[#2d1f0e] ${titleClass}`}>
+      <p className={`m-0 mb-3 min-h-5 text-sm font-bold text-ink ${titleClass}`}>
         {result.step === "camera" ? "Scan the QR code on the library door" : ""}
       </p>
 
-      {result.step === "camera" && <QrScanner key={run} onResult={handleResult} />}
+      {result.step === "camera" && (
+        <LoadBoundary key={run} className="py-10">
+          <QrScanner onResult={handleResult} />
+        </LoadBoundary>
+      )}
 
       {result.step === "saving" && (
         <div className="flex flex-col items-center gap-3 py-10" role="status">
-          <div className="w-10 h-10 border-4 border-[#e8ddd0] border-t-orange-500 rounded-full animate-spin" />
-          <p className="m-0 text-sm text-[#a89070]">Checking…</p>
+          <div className="w-10 h-10 border-4 border-line border-t-orange-500 rounded-full animate-spin" />
+          <p className="m-0 text-sm text-ink-soft">Checking…</p>
         </div>
       )}
 
@@ -111,11 +118,11 @@ const ScanFlow = ({ onDone, restartOnReturn = false, titleClass = "text-center" 
 
       {result.step === "failed" && (
         <div className="flex flex-col items-center text-center py-4" role="alert">
-          <XCircle className="w-16 h-16 text-red-500 mb-4" />
-          <p className="mt-0 mb-5 text-sm font-semibold text-[#2d1f0e]">{result.message}</p>
-          <button type="button" autoFocus onClick={() => setResult({ step: "camera" })} className={`${BUTTON} bg-orange-500 text-white hover:bg-orange-600`}>
+          <XCircle className="w-16 h-16 text-red-700 mb-4" />
+          <p className="mt-0 mb-5 text-sm font-semibold text-ink">{result.message}</p>
+          <Button autoFocus onClick={() => setResult({ step: "camera" })}>
             Scan again
-          </button>
+          </Button>
         </div>
       )}
     </>

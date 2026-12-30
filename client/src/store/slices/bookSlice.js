@@ -1,6 +1,6 @@
 import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../api/http.js";
 import { toggleAddBookPopup } from "./popUpSlice";
 
 const bookSlice = createSlice({
@@ -9,12 +9,14 @@ const bookSlice = createSlice({
     books: [],
     loading: false,
     error: null,
+    fetchError: null, // stays until the next try, so the page can show it
     message: null,
   },
   reducers: {
     fetchBooksRequest: (state) => {
       state.loading = true;
       state.error = null;
+      state.fetchError = null;
     },
     fetchBooksSuccess: (state, action) => {
       state.loading = false;
@@ -23,6 +25,7 @@ const bookSlice = createSlice({
     fetchBooksFailure: (state, action) => {
       state.loading = false;
       state.error = action.payload;
+      state.fetchError = action.payload;
     },
     addBookRequest: (state) => {
       state.loading = true;

@@ -15,10 +15,10 @@ import {
   formatDate,
 } from "../constants/studentFields";
 
-const labelClass = "block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1";
-const valueClass = "m-0 px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-800 font-semibold break-words";
+const labelClass = "block text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-soft mb-1";
+const valueClass = "m-0 px-3 py-2 bg-cream border border-line rounded-lg text-sm text-ink font-semibold break-words";
 const inputClass =
-  "w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-900 outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 disabled:bg-gray-100 disabled:text-gray-500";
+  "w-full px-3 py-2 bg-white border border-line rounded-lg text-sm text-ink outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-400 disabled:bg-cream-deep disabled:text-ink-soft";
 
 const EDITABLE = Object.keys(PROFILE_FIELD_LABELS);
 const RECENT_MS = 7 * 24 * 3600 * 1000;
@@ -52,7 +52,7 @@ const RequestNotice = ({ request }) => {
   }
   if (openedAt - new Date(request.reviewedAt).getTime() > RECENT_MS) return null;
   return (
-    <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-xs font-bold text-green-800">
+    <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-xs font-semibold text-green-800">
       Your last change request was approved.
     </div>
   );
@@ -163,14 +163,14 @@ const ProfileDetails = () => {
           {field("address", <textarea {...props("address")} rows={3} maxLength={500} className={`${inputClass} resize-none`} />, true)}
         </div>
 
-        <p className="mt-3 mb-0 text-center text-xs text-gray-400">
+        <p className="mt-3 mb-0 text-center text-xs text-ink-soft">
           Your details change only after the library approves them.
         </p>
         <div className="flex gap-3 pt-3">
           <button
             type="button"
             onClick={() => setForm(null)}
-            className="flex-1 py-2.5 rounded-xl border-2 border-gray-200 text-gray-500 text-sm font-bold hover:bg-gray-50 transition-all"
+            className="flex-1 py-2.5 rounded-xl border-2 border-line text-ink-soft text-sm font-bold hover:bg-cream transition-all"
           >
             Cancel
           </button>

@@ -10,33 +10,53 @@ const BOOK_FIELDS_FULL = ["id", "title", "author", "description", "price", "quan
 const BOOK_FIELDS_SHORT = ["id", "title", "author", "categoryId", "coverImageUrl", "coverImagePublicId", "createdAt", "updatedAt"];
 const USER_FIELDS = ["id", "name", "email", "role", "accountVerified", "avatarUrl", "avatarPublicId", "createdAt", "updatedAt"];
 
+// The library's lending rules, as published on the landing page
+const LOAN_DAYS = 7;
+const MAX_BOOKS_PER_STUDENT = 2;
+
 /*
 ================================
-BORROW BOOK
+ISSUE A BOOK TO A STUDENT (ADMIN, at the counter)
 ================================
 */
 export const borrowBook = catchAsyncErrors(async (req, res, next) => {
   const bookId = parseId(req.body.bookId);
+  const userId = parseId(req.body.userId);
 
   if (!bookId) return next(new ErrorHandler("Book ID is required", 400));
+  if (!userId) return next(new ErrorHandler("Choose the student who is taking the book", 400));
 
+  let studentName;
   const borrow = await sequelize.transaction(async (transaction) => {
+    // Lock the student row: two issues at once cannot take them past the limit
+    const student = await User.findByPk(userId, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!student || student.role !== "user") throw new ErrorHandler("Student not found", 404);
+    if (!student.isActive || !student.accountVerified) {
+      throw new ErrorHandler("This student's account is not active", 400);
+    }
+    studentName = student.name;
+
     // Lock the book row: concurrent borrows of the same book run one after another
     const book = await Book.findByPk(bookId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!book) throw new ErrorHandler("Book not found", 404);
     if (book.quantity <= 0) throw new ErrorHandler("Book not available", 400);
 
-    const alreadyBorrowed = await Borrow.findOne({
-      where: { userId: req.user.id, bookId, returned: false },
-      transaction,
-    });
-    if (alreadyBorrowed) throw new ErrorHandler("You already borrowed this book", 400);
+    const held = await Borrow.findAll({ where: { userId, returned: false }, transaction });
+    if (held.some((item) => item.bookId === bookId)) {
+      throw new ErrorHandler("This student already has this book", 400);
+    }
+    if (held.length >= MAX_BOOKS_PER_STUDENT) {
+      throw new ErrorHandler(
+        `This student already has ${held.length} books. The limit is ${MAX_BOOKS_PER_STUDENT}, so one must be returned first.`,
+        400
+      );
+    }
 
     const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + 7);
+    dueDate.setDate(dueDate.getDate() + LOAN_DAYS);
 
     const created = await Borrow.create(
-      { userId: req.user.id, bookId: book.id, price: book.price, dueDate },
+      { userId, bookId: book.id, price: book.price, dueDate },
       { transaction }
     );
 
@@ -45,7 +65,7 @@ export const borrowBook = catchAsyncErrors(async (req, res, next) => {
 
     await Notification.create(
       {
-        message: `"${book.title}" was borrowed by a user`,
+        message: `"${book.title}" was issued to ${student.name}`,
         type: "book_borrowed",
         forRole: "admin",
       },
@@ -55,12 +75,12 @@ export const borrowBook = catchAsyncErrors(async (req, res, next) => {
     return created;
   });
 
-  res.status(201).json({ success: true, message: "Book borrowed successfully", borrow });
+  res.status(201).json({ success: true, message: `Book issued to ${studentName}`, borrow });
 });
 
 /*
 ================================
-RETURN BOOK
+RETURN BOOK (ADMIN: the book has to be handed back at the counter)
 ================================
 */
 export const returnBook = catchAsyncErrors(async (req, res, next) => {
@@ -72,11 +92,6 @@ export const returnBook = catchAsyncErrors(async (req, res, next) => {
 
     if (!borrow || borrow.returned) {
       throw new ErrorHandler("Invalid borrow record", 400);
-    }
-
-    // Only the borrower or an admin can return a book
-    if (borrow.userId !== req.user.id && req.user.role !== "admin") {
-      throw new ErrorHandler("You can only return your own books", 403);
     }
 
     const returnDate = new Date();
@@ -146,10 +161,16 @@ export const getBorrowHistory = catchAsyncErrors(async (req, res, next) => {
     order: [["createdAt", "DESC"]],
   });
 
+  // The stored fine is set on return; for a book still out, show what is due today
+  const now = new Date();
   res.status(200).json({
     success: true,
     count: history.length,
-    history,
+    history: history.map((borrow) => {
+      const record = borrow.toJSON();
+      if (!borrow.returned) record.fine = calculateFine(borrow.dueDate, now);
+      return record;
+    }),
   });
 });
 

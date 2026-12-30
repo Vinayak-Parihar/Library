@@ -6,7 +6,7 @@ export const CollegeLogo = ({ size = 44 }) => (
   <img
     src={COLLEGE_LOGO}
     alt="College emblem"
-    style={{ width: size, height: size, objectFit: "contain", background: "#fff", borderRadius: 10, padding: 2, flexShrink: 0 }}
+    style={{ width: size, height: size, objectFit: "contain", background: "#fff", borderRadius: "var(--radius-sm)", padding: 2, flexShrink: 0 }}
   />
 );
 

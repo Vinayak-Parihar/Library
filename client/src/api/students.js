@@ -1,8 +1,8 @@
 // Admin-only student management calls (server: routes/userRouter.js)
-import axios from "axios";
+import { createApi } from "./http.js";
 import { API_BASE } from "../config.js";
 
-const api = axios.create({ baseURL: `${API_BASE}/users`, withCredentials: true });
+const api = createApi({ baseURL: `${API_BASE}/users` });
 const data = (response) => response.data;
 
 export const createStudent = (student) => api.post("/", student).then(data);

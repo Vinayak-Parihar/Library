@@ -1,6 +1,6 @@
 import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../api/http.js";
 
 const initialState = {
   loading: false,
@@ -25,7 +25,8 @@ const authSlice = createSlice({
       state.loading = false;
       state.user = action.payload.user;
       state.isAuthenticated = true;
-      state.message = action.payload.message;
+      // No state.message here: Login.jsx already shows the "Logged in" toast, and the
+      // SideBar toasts any state.message, so setting it showed the popup twice.
     },
     loginFailure: (state, action) => {
       state.loading = false;
@@ -203,7 +204,7 @@ export const getUser = () => async (dispatch) => {
       withCredentials: true,
     });
     dispatch(getUserSuccess(data.user));
-  } catch (error) {
+  } catch {
     // Any failure = not logged in; never block the app
     dispatch(getUserFailure());
   }

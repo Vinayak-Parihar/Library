@@ -1,6 +1,6 @@
 import { API_BASE } from "../../config.js";
 import { createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../api/http.js";
 import toast from "react-hot-toast";
 import { toggleAddNewAdminPopup } from "./popUpSlice";
 
@@ -63,8 +63,7 @@ export const getUsers = () => async (dispatch) => {
     });
     dispatch(getUsersSuccess(data));
   } catch (error) {
-    // 🔥 Safety Check: If server is down, error.response is undefined
-    const message = error.response?.data?.message || "Internal Server Error or Network Issue";
+    const message = error.response?.data?.message || "Could not load the users";
     dispatch(getUsersFailure(message));
   }
 };

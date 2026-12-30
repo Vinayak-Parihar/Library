@@ -9,11 +9,11 @@ const HoursRow = ({ day, hours, weight = "font-semibold" }) => {
       aria-current={today ? "date" : undefined}
       className={`flex justify-between gap-2 -mx-2 px-2 rounded-lg ${today ? "py-1.5 bg-orange-100" : ""}`}
     >
-      <span className={today ? "text-orange-700 font-extrabold" : "text-[#a89070]"}>
+      <span className={today ? "text-orange-700 font-bold" : "text-ink-soft"}>
         {DAY_NAMES[day]}
         {today && " · Today"}
       </span>
-      <span className={`${hours ? "text-[#2d1f0e]" : "text-red-500"} ${today ? "font-extrabold" : weight}`}>
+      <span className={`${hours ? "text-ink" : "text-red-700"} ${today ? "font-bold" : weight}`}>
         {hours ? hoursText(hours) : "Closed"}
       </span>
     </li>

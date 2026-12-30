@@ -17,11 +17,11 @@ const ScanModal = ({ onClose }) => {
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && dialog.current.close()} // the dimmed area
       aria-label="Scan library QR code"
-      className="m-auto w-[calc(100%-32px)] max-w-sm max-h-[90dvh] p-0 rounded-2xl border border-[#e8ddd0] bg-white backdrop:bg-black/50"
-      style={{ fontFamily: "system-ui, sans-serif" }}
+      className="m-auto w-[calc(100%-32px)] max-w-sm max-h-[90dvh] p-0 rounded-2xl border border-line bg-white backdrop:bg-black/50"
+      style={{ fontFamily: "var(--font-sans)" }}
     >
       <div className="relative p-5">
-        <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="absolute top-5 right-5 text-[#a89070] hover:text-[#2d1f0e]">
+        <button type="button" onClick={() => dialog.current.close()} aria-label="Close" className="absolute top-5 right-5 text-ink-soft hover:text-ink">
           <X className="w-5 h-5" />
         </button>
         <ScanFlow titleClass="pr-8" onDone={() => dialog.current.close()} />

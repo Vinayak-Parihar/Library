@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import fs from "node:fs/promises";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,11 @@ import { config } from "dotenv";
 
 const serverDir = fileURLToPath(new URL("..", import.meta.url));
 config({ path: path.join(serverDir, "config/config.env"), quiet: true });
+
+// CI has no config.env: these only sign test logins on the throwaway database
+process.env.JWT_SECRET ||= "e2e-tests-only-not-a-real-secret";
+process.env.JWT_EXPIRES ||= "1d";
+process.env.COOKIE_EXPIRES ||= "1";
 
 const DB_NAME = process.env.E2E_DB_NAME || "shelfsync_test";
 const FRESH_DB = `fresh_${DB_NAME}`;
@@ -34,6 +40,10 @@ const childEnv = (extra = {}) => ({
   APP_URL: "",
   SMTP_EMAIL: "", // emails are printed, never sent
   SMTP_PASSWORD: "",
+  GROQ_API_KEY: "", // no outside services in tests
+  CLOUDINARY_CLIENT_NAME: "",
+  CLOUDINARY_CLIENT_API: "",
+  CLOUDINARY_CLIENT_SECRET: "",
   INVITE_DAILY_LIMIT: "30",
   BOOTSTRAP_ADMIN_EMAIL: "",
   BOOTSTRAP_ADMIN_PASSWORD: "",
@@ -70,6 +80,28 @@ const stopServer = () =>
   });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// A second copy of the server: resolves when it stops by itself, or once `onReady` has been called
+const runServer = (extra, onReady) =>
+  new Promise((resolve) => {
+    const child = spawn(process.execPath, ["server.js"], { cwd: serverDir, env: childEnv(extra) });
+    let text = "";
+    let ready = false;
+    const timer = setTimeout(() => child.kill("SIGKILL"), 20000);
+    const read = (chunk) => {
+      text += chunk;
+      if (!ready && onReady && text.includes("Server running")) {
+        ready = true;
+        onReady(child);
+      }
+    };
+    child.stdout.on("data", read);
+    child.stderr.on("data", read);
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      resolve({ code, text });
+    });
+  });
 
 // ─── Emails printed by the server ───────────────────────────────────────────
 const emailsTo = (address) =>
@@ -663,6 +695,7 @@ const run = async () => {
     ["POST", "/api/users/profile-requests/1/approve"],
     ["POST", "/api/users/profile-requests/1/reject"],
     ["POST", "/api/books/admin/add"], ["DELETE", "/api/books/1"],
+    ["POST", "/api/borrow/borrow"], ["PUT", "/api/borrow/return/1"],
     ["POST", "/api/categories"], ["PUT", "/api/categories/1"], ["DELETE", "/api/categories/1"],
     ["GET", "/api/borrow/overdue"], ["GET", "/api/borrow/stats"], ["GET", "/api/borrow/all"],
     ["GET", "/api/library/visits"], ["POST", "/api/library/visits/1/checkout"],
@@ -692,17 +725,43 @@ const run = async () => {
     bookId = added.book.id ?? added.book._id;
     assert.ok(JSON.stringify(expect(await guest("GET", "/api/books"), 200)).includes("E2E Book"));
   });
-  await check("borrow and return", async () => {
-    expect(await studentA("POST", "/api/borrow/borrow", { bookId }), 201);
+  await check("only the admin issues and takes back books, within the library's rules", async () => {
+    const { category } = expect(await admin("POST", "/api/categories", { name: "E2E Lending" }), 201);
+    const more = [];
+    for (const title of ["E2E Second", "E2E Third"]) {
+      const added = expect(
+        await admin("POST", "/api/books/admin/add", {
+          title, author: "Tester", description: "Test", price: 100, quantity: 1, categoryId: category.id,
+        }),
+        201
+      );
+      more.push(added.book.id);
+    }
+    const adminId = expect(await admin("GET", "/api/users"), 200).users.find((u) => u.role === "admin").id;
+    const issue = (body) => admin("POST", "/api/borrow/borrow", body);
+
+    expect(await studentA("POST", "/api/borrow/borrow", { bookId, userId: studentAId }), 403);
+    expect(await issue({ bookId }), 400, /Choose the student/);
+    expect(await issue({ bookId, userId: adminId }), 404, /Student not found/);
+    expect(await issue({ bookId, userId: studentAId }), 201, /^Book issued to /);
+    expect(await issue({ bookId, userId: studentAId }), 400, /already has this book/);
+    expect(await issue({ bookId: more[0], userId: studentAId }), 201);
+    expect(await issue({ bookId: more[1], userId: studentAId }), 400, /limit is 2/);
+
     const mine = expect(await studentA("GET", "/api/borrow/my-borrows"), 200);
-    assert.equal(mine.count, 1);
-    const borrowId = mine.borrows[0].id ?? mine.borrows[0]._id;
-    await sql("UPDATE borrows SET dueDate = ? WHERE id = ?", [new Date(Date.now() - 86400000), borrowId]);
+    assert.equal(mine.count, 2);
+    const ids = mine.borrows.map((b) => b.id);
+    await sql("UPDATE borrows SET dueDate = ? WHERE id = ?", [new Date(Date.now() - 12 * 3600000), ids[0]]);
     assert.equal(expect(await admin("GET", "/api/borrow/overdue"), 200).overdue[0].user.email, "student1@example.com");
+    const out = expect(await studentA("GET", "/api/borrow/borrow-history"), 200).history;
+    assert.equal(out.find((b) => b.id === ids[0]).fine, 2); // one day late so far
     const list = expect(await admin("GET", "/api/users"), 200);
-    assert.equal(list.users.find((u) => u.id === studentAId).activeBorrows, 1);
-    expect(await studentA("PUT", `/api/borrow/return/${borrowId}`), 200);
-    assert.equal(expect(await studentA("GET", "/api/borrow/borrow-history"), 200).count, 1);
+    assert.equal(list.users.find((u) => u.id === studentAId).activeBorrows, 2);
+
+    expect(await studentA("PUT", `/api/borrow/return/${ids[0]}`), 403);
+    for (const id of ids) expect(await admin("PUT", `/api/borrow/return/${id}`), 200);
+    const history = expect(await studentA("GET", "/api/borrow/borrow-history"), 200);
+    assert.deepEqual([history.count, history.history.every((b) => b.returned)], [2, true]);
     assert.equal(expect(await admin("GET", "/api/borrow/stats"), 200).activeBorrowed, 0);
     expect(await admin("GET", "/api/borrow/all"), 200);
   });
@@ -876,6 +935,72 @@ const run = async () => {
     assert.equal(await queued(), pending - 2);
     assert.equal(expect(await admin("GET", "/api/users"), 200).invites.sentToday, 30);
   });
+
+  console.log("\nSafe error messages");
+  await check("a broken request and a foreign web page get plain answers", async () => {
+    const post = (body, headers) =>
+      fetch(`${BASE}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body });
+    const broken = await post("{not json");
+    assert.equal(broken.status, 400);
+    assert.match((await broken.json()).message, /could not be read/);
+    const foreign = await post("{}", { Origin: "http://evil.example" });
+    assert.equal(foreign.status, 403);
+    assert.equal((await foreign.json()).message, "The library server does not accept requests from this web address.");
+  });
+  await check("uploads and AI say clearly when they are not set up", async () => {
+    const { category } = expect(await admin("POST", "/api/categories", { name: "E2E Covers" }), 201);
+    const form = new FormData();
+    for (const [key, value] of Object.entries({
+      title: "Cover Test", author: "Tester", description: "Test", price: "10", quantity: "1", categoryId: String(category.id),
+    })) form.append(key, value);
+    form.append("coverImage", new Blob(["not really a picture"], { type: "image/png" }), "cover.png");
+    expect(await admin("POST", "/api/books/admin/add", form), 503, /Image upload is not set up/);
+
+    assert.equal(expect(await studentA("GET", "/api/ai/status"), 200).available, false);
+    expect(await guest("GET", "/api/ai/status"), 401);
+    expect(await studentA("POST", "/api/ai/recommend", {}), 400, /preferences or genres/);
+    expect(await studentA("POST", "/api/ai/recommend", { userInput: "x".repeat(501) }), 400, /under 500/);
+    expect(await studentA("POST", "/api/ai/recommend", { genres: ["Fiction"] }), 503, /not set up/);
+  });
+  await check("a mail server failure is explained without technical details", async () => {
+    await stopServer();
+    await startServer({ SMTP_EMAIL: "library@example.com", SMTP_PASSWORD: "x", SMTP_HOST: "127.0.0.1", SMTP_PORT: "1" });
+    const added = expect(await admin("POST", "/api/users", student(7001, { libraryNo: "7001" })), 201, /could not be sent/);
+    const resent = expect(await admin("POST", `/api/users/students/${added.user.id}/invite`), 502);
+    assert.equal(resent.message, "The mail server could not be reached. Please try again later.");
+    const users = expect(await admin("GET", "/api/users"), 200).users;
+    assert.equal(users.find((u) => u.id === added.user.id).inviteError, "The mail server could not be reached");
+    await stopServer();
+    await startServer();
+  });
+
+  console.log("\nServer start and stop");
+  await check("a busy port stops the server with a clear message", async () => {
+    const clash = await runServer(); // the test server already holds PORT
+    assert.equal(clash.code, 1, clash.text);
+    assert.match(clash.text, /already in use/);
+    assert.doesNotMatch(clash.text, /Server running/);
+  });
+  await check("a port held on the IPv4 address only is also noticed", async () => {
+    const holder = net.createServer();
+    await new Promise((resolve) => holder.listen(PORT + 1, "127.0.0.1", resolve));
+    try {
+      const clash = await runServer({ PORT: String(PORT + 1) });
+      assert.equal(clash.code, 1, clash.text);
+      assert.match(clash.text, /already in use/);
+      assert.doesNotMatch(clash.text, /Server running/);
+    } finally {
+      await new Promise((resolve) => holder.close(resolve));
+    }
+  });
+  // Windows has no way to send a signal to another process: kill() ends it at once
+  if (process.platform !== "win32") {
+    await check("SIGTERM shuts the server down cleanly", async () => {
+      const stopped = await runServer({ PORT: String(PORT + 2) }, (child) => child.kill("SIGTERM"));
+      assert.equal(stopped.code, 0, stopped.text);
+      assert.match(stopped.text, /shutting down/);
+    });
+  }
 
   console.log("\nRate limits");
   await check("repeated wrong passwords are blocked", async () => {
