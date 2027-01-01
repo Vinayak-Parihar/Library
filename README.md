@@ -210,8 +210,7 @@ If the port is already taken, the server stops with a message saying so. It neve
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/` | Get all books |
-| POST | `/add` | Add new book (Admin) |
-| PUT | `/:id` | Update book (Admin) |
+| POST | `/admin/add` | Add new book (Admin) |
 | DELETE | `/:id` | Delete book (Admin) |
 
 ### Borrow Routes `/api/borrow`
